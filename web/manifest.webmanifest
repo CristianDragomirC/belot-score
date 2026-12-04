@@ -1,0 +1,16 @@
+{
+  "name": "Belot – Scor",
+  "short_name": "Belot",
+  "description": "Ține scorul la Belot, 3 sau 4 jucători.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b6b3a",
+  "theme_color": "#1b6b3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
