@@ -606,8 +606,14 @@ fun RoundScreen(
                             Combo.entries.forEach { c ->
                                 OutlinedButton(
                                     onClick = { combos[i].add(c) },
-                                    contentPadding = PaddingValues(horizontal = 10.dp),
-                                ) { Text("+ ${str.combo(c)} (${c.value})", fontSize = 13.sp) }
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        ComboCards(c)
+                                        Text("${str.combo(c)} +${c.value}", fontSize = 12.sp)
+                                    }
+                                }
                             }
                         }
                         if (combos[i].isNotEmpty()) {
@@ -617,7 +623,14 @@ fun RoundScreen(
                                     InputChip(
                                         selected = true,
                                         onClick = { combos[i].removeAt(k) },
-                                        label = { Text("${str.combo(c)} ${c.value}") },
+                                        label = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                ComboCards(c, cardWidth = 16.dp)
+                                                Spacer(Modifier.width(6.dp))
+                                                Text("${str.combo(c)} ${c.value}")
+                                            }
+                                        },
+                                        modifier = Modifier.height(44.dp),
                                         trailingIcon = { Icon(Icons.Filled.Close, str.delete, Modifier.size(16.dp)) },
                                     )
                                 }
