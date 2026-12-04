@@ -473,7 +473,7 @@ fun RoundScreen(
     }
 
     fun onCardsTyped(i: Int, v: String) {
-        typed[i] = v.filter { it.isDigit() }.take(3)
+        typed[i] = signedInput(v, 3)
         if (n == 2) {
             // Two teams: whatever is typed for one, the other gets the rest of 16.
             touched[i] = true
@@ -541,6 +541,7 @@ fun RoundScreen(
                             value = typed[i],
                             onValueChange = { v -> onCardsTyped(i, v) },
                             label = { Text(str.cardPoints) },
+                            trailingIcon = { SignButton { onCardsTyped(i, flipSign(typed[i])) } },
                             singleLine = true,
                             textStyle = MaterialTheme.typography.headlineSmall,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -612,8 +613,9 @@ fun RoundScreen(
                     manual.indices.forEach { i ->
                         OutlinedTextField(
                             value = manual[i],
-                            onValueChange = { v -> manual[i] = v.filter { it.isDigit() || it == '-' }.take(5) },
+                            onValueChange = { v -> manual[i] = signedInput(v, 5) },
                             label = { Text(game.names[i], maxLines = 1) },
+                            trailingIcon = { SignButton { manual[i] = flipSign(manual[i]) } },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
@@ -628,4 +630,18 @@ fun RoundScreen(
             Spacer(Modifier.size(24.dp))
         }
     }
+}
+
+/** Keeps digits and an optional leading minus sign. */
+internal fun signedInput(v: String, maxDigits: Int): String {
+    val digits = v.filter { it.isDigit() }.take(maxDigits)
+    return if (v.trimStart().startsWith("-")) "-$digits" else digits
+}
+
+internal fun flipSign(v: String): String = if (v.startsWith("-")) v.removePrefix("-") else "-$v"
+
+/** Number keyboards often have no minus key, so this button switches the sign. */
+@Composable
+private fun SignButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Text("±", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
 }

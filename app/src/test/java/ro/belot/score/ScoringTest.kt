@@ -67,6 +67,12 @@ class ScoringTest {
     }
 
     @Test
+    fun negativePointsCount() {
+        val r = scoreGame(listOf(Round(listOf(-2, 18), taker = 1)), rules).single()
+        assertEquals(listOf(-2, 18), r.points)
+    }
+
+    @Test
     fun manualScoreIsUsedAsIs() {
         val r = scoreGame(listOf(Round(listOf(1, 2), taker = 0, manual = listOf(20, 0))), rules).single()
         assertEquals(listOf(20, 0), r.points)
@@ -85,6 +91,7 @@ class ScoringTest {
         assertEquals(listOf(10, 6), autoFillCards(listOf(10, null)))
         assertEquals(listOf(5, 4, 7), autoFillCards(listOf(5, 4, null)))
         assertNull(autoFillCards(listOf(5, null, null)))
+        assertEquals(listOf(-2, 18), autoFillCards(listOf(-2, null)))
     }
 
     @Test

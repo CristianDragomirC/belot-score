@@ -58,7 +58,7 @@ fun handFrom(cards: List<Int>, combos: List<List<Combo>>, taker: Int?, manual: L
 fun autoFillCards(typed: List<Int?>, total: Int = HAND_POINTS): List<Int>? {
     val missing = typed.indices.filter { typed[it] == null }
     if (missing.size != 1) return null
-    val rest = (total - typed.filterNotNull().sum()).coerceAtLeast(0)
+    val rest = total - typed.filterNotNull().sum()
     return typed.map { it ?: rest }
 }
 
