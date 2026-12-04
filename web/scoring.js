@@ -6,13 +6,13 @@ export const BOLTS_FOR_PENALTY = 3;
 export const BOLT_PENALTY = 10;
 
 export const COMBOS = {
-  TERTA: { value: 2, ro: 'Terță', en: 'Tierce', ru: 'Терц' },
-  CINQUANTE: { value: 5, ro: '50', en: '50', ru: '50' },
-  SUTA: { value: 10, ro: '100', en: '100', ru: '100' },
   BELOT: { value: 2, ro: 'Bella', en: 'Bella', ru: 'Белла' },
-  CAREU: { value: 10, ro: 'Careu', en: 'Four of a kind', ru: 'Каре' },
-  CAREU_9: { value: 15, ro: 'Careu de 9', en: 'Four nines', ru: 'Каре девяток' },
-  CAREU_J: { value: 20, ro: 'Careu de valeți', en: 'Four jacks', ru: 'Каре валетов' },
+  TERTA: { value: 2, ro: 'Tărț', en: 'Tierce', ru: 'Терц' },
+  CINQUANTE: { value: 5, ro: 'Jumate de sută', en: 'Fifty', ru: 'Полсотни' },
+  SUTA: { value: 10, ro: 'O sută', en: 'Hundred', ru: 'Сотня' },
+  CAREU: { value: 10, ro: 'Patru de Q, K, 10 sau A', en: 'Four Q, K, 10 or A', ru: 'Четыре Q, K, 10 или A' },
+  CAREU_9: { value: 15, ro: 'Patru de 9', en: 'Four 9s', ru: 'Четыре девятки' },
+  CAREU_J: { value: 20, ro: 'Patru de J', en: 'Four jacks', ru: 'Четыре валета' },
 };
 export const COMBO_KEYS = Object.keys(COMBOS);
 

@@ -382,20 +382,33 @@ function Play({ id }) {
   );
 }
 
-// Example cards for each combination, as in the rules: rank over suit, red for hearts and diamonds.
-const SUITS4 = ['♠', '♥', '♦', '♣'];
+// Example cards for each combination, as shown on belot.md/reguli: overlapping cards, rank over suit.
+const C = (ranks, suit) => ranks.map((r) => [r, suit]);
+const FOUR = (r) => [[r, '♦'], [r, '♥'], [r, '♣'], [r, '♠']];
 const COMBO_CARDS = {
-  TERTA: ['7', '8', '9'].map((r) => [r, '♥']),
-  CINQUANTE: ['7', '8', '9', '10'].map((r) => [r, '♠']),
-  SUTA: ['10', 'J', 'Q', 'K', 'A'].map((r) => [r, '♦']),
   BELOT: [['Q', '♥'], ['K', '♥']],
-  CAREU: SUITS4.map((s) => ['A', s]),
-  CAREU_9: SUITS4.map((s) => ['9', s]),
-  CAREU_J: SUITS4.map((s) => ['J', s]),
+  TERTA: C(['9', '10', 'J'], '♣'),
+  CINQUANTE: C(['9', '10', 'J', 'Q'], '♠'),
+  SUTA: C(['9', '10', 'J', 'Q', 'K'], '♦'),
+  CAREU: FOUR('A'),
+  CAREU_9: FOUR('9'),
+  CAREU_J: FOUR('J'),
 };
 function comboCards(c, small) {
-  return h('span', { class: 'mini-cards' + (small ? ' small' : ''), 'aria-hidden': 'true' },
-    COMBO_CARDS[c].map(([r, s]) => h('span', { class: 'mini-card' + (s === '♥' || s === '♦' ? ' red' : '') }, h('b', {}, r), h('i', {}, s))));
+  const cards = COMBO_CARDS[c];
+  return h('span', { class: 'fan' + (small ? ' small' : ''), 'aria-hidden': 'true' },
+    cards.map(([r, s], k) => h('span', { class: 'pc' + (s === '♥' || s === '♦' ? ' red' : '') },
+      h('b', {}, r), h('i', {}, s), k === cards.length - 1 ? h('u', {}, s) : null)));
+}
+function comboRow(c, count, onAdd) {
+  const desc = S.comboDesc[c];
+  return h('button', { class: 'combo-row', onclick: onAdd },
+    h('span', { class: 'cr-cards' }, comboCards(c)),
+    h('span', { class: 'cr-text' },
+      h('span', { class: 'cr-name' }, S.combo(c)),
+      desc ? h('span', { class: 'cr-desc' }, desc) : null,
+      h('span', { class: 'cr-pts' }, S.points(COMBOS[c].value))),
+    count ? h('span', { class: 'cr-count' }, `×${count}`) : h('span', { class: 'cr-add' }, '+'));
 }
 
 function badge(text, error) {
@@ -452,15 +465,13 @@ function HandEntry({ id, index }) {
     const field = numberField({ value: typed[i], maxDigits: 3, big: true, label: S.cardPoints, onChange: (v) => onCardsTyped(i, v) });
     const chosen = h('div', { class: 'chip-row chosen' });
     const removeHint = h('div', { class: 'hint-small' }, S.tapToRemove);
-    const comboBtns = h('div', { class: 'combo-grid' }, COMBO_KEYS.map((c) =>
-      h('button', { class: 'combo-btn', onclick: () => { combos[i].push(c); refresh(); } },
-        comboCards(c), h('span', { class: 'cn' }, S.combo(c)), h('span', { class: 'cv' }, `+${COMBOS[c].value}`))));
+    const comboBtns = h('div', { class: 'combo-list' });
     const card = h('div', { class: 'card side-card' },
       h('div', { class: 'side-head' }, titleEl, totalEl),
       field,
       h('div', { class: 'label' }, S.combinations),
       comboBtns, removeHint, chosen);
-    sideCards.push({ card, titleEl, totalEl, field, chosen, removeHint });
+    sideCards.push({ card, titleEl, totalEl, field, chosen, removeHint, comboBtns });
   });
 
   function refresh() {
@@ -479,6 +490,8 @@ function HandEntry({ id, index }) {
       sc.chosen.innerHTML = '';
       combos[i].forEach((c, k) => sc.chosen.append(h('button', { class: 'chip on removable', onclick: () => { combos[i].splice(k, 1); refresh(); } }, comboCards(c, true), ` ${S.combo(c)} ${COMBOS[c].value} ✕`)));
       sc.removeHint.hidden = combos[i].length === 0;
+      sc.comboBtns.innerHTML = '';
+      COMBO_KEYS.forEach((c) => sc.comboBtns.append(comboRow(c, combos[i].filter((x) => x === c).length, () => { combos[i].push(c); refresh(); })));
     });
 
     const cardSum = typed.reduce((s, t) => s + toInt(t), 0);

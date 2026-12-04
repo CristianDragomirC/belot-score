@@ -71,6 +71,8 @@ export const Ro = {
   boltInfo: (n, b) => (b >= 3 ? `${n}: B${b} → -10 puncte, boltul o ia de la capăt` : `${n}: B${b}`),
   installHint: 'Pe iPhone: apasă butonul Partajează, apoi „Adaugă pe ecranul principal” ca s-o ai ca aplicație.',
   dateLocale: 'ro-RO',
+  comboDesc: { BELOT: 'Q și K de coz', TERTA: '3 cărți la rând', CINQUANTE: '4 cărți la rând', SUTA: '5 cărți la rând', CAREU: '4 cărți de același fel' },
+  points: (v) => `${v} puncte`,
 };
 
 export const En = {
@@ -143,6 +145,8 @@ export const En = {
   boltInfo: (n, b) => (b >= 3 ? `${n}: B${b} → -10 points, bolts start over` : `${n}: B${b}`),
   installHint: 'On iPhone: tap the Share button, then “Add to Home Screen” to keep it as an app.',
   dateLocale: 'en-GB',
+  comboDesc: { BELOT: 'Q and K of trumps', TERTA: '3 cards in a row', CINQUANTE: '4 cards in a row', SUTA: '5 cards in a row', CAREU: '4 cards of the same rank' },
+  points: (v) => `${v} points`,
 };
 
 export const Ru = {
@@ -215,4 +219,6 @@ export const Ru = {
   boltInfo: (n, b) => (b >= 3 ? `${n}: B${b} → -10 очков, болты с начала` : `${n}: B${b}`),
   installHint: 'На iPhone: нажмите «Поделиться», затем «На экран „Домой“», чтобы установить как приложение.',
   dateLocale: 'ru-RU',
+  comboDesc: { BELOT: 'Дама и король козыря', TERTA: '3 карты подряд', CINQUANTE: '4 карты подряд', SUTA: '5 карт подряд', CAREU: '4 карты одного достоинства' },
+  points: (v) => { const m10 = v % 10, m100 = v % 100; const w = m10 === 1 && m100 !== 11 ? 'очко' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'очка' : 'очков'; return `${v} ${w}`; },
 };
