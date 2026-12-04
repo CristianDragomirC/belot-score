@@ -13,7 +13,7 @@ data class Game(
     val sides: Int get() = names.size
     val results: List<RoundResult> get() = scoreGame(rounds, rules)
     val totals: List<Int> get() = totals(results, sides)
-    val winner: Int? get() = winner(totals, rules.target)
+    val winner: Int? get() = gameWinner(rounds, totals, rules.target)
 }
 
 /** Saves the games on the phone so nothing is lost if the app is closed. */

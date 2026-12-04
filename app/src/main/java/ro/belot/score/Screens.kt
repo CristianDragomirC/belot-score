@@ -282,7 +282,7 @@ fun GameScreen(
     val str = LocalStrings.current
     val results = game.results
     val totals = totals(results, game.sides)
-    val winner = winner(totals, game.rules.target)
+    val winner = gameWinner(game.rounds, totals, game.rules.target)
     val hanging = results.lastOrNull()?.hangingAfter ?: 0
     var confirmUndo by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf(false) }
@@ -536,6 +536,7 @@ fun RoundScreen(
     var manualOn by remember { mutableStateOf(existing?.manual != null) }
     // Null = automatic bolt (taker who falls inside); otherwise the sides chosen by hand.
     var boltChoice by remember { mutableStateOf(existing?.bolts) }
+    var pickerFor by remember { mutableStateOf<Int?>(null) }
     val manual = remember {
         mutableStateListOf(*(existing?.manual ?: List(n) { 0 }).map { it.toString() }.toTypedArray())
     }
@@ -599,42 +600,24 @@ fun RoundScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(str.combinations, style = MaterialTheme.typography.labelLarge)
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Combo.entries.forEach { c ->
-                                OutlinedButton(
-                                    onClick = { combos[i].add(c) },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    shape = RoundedCornerShape(10.dp),
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        ComboCards(c)
-                                        Text("${str.combo(c)} +${c.value}", fontSize = 12.sp)
-                                    }
+                        if (combos[i].isNotEmpty()) {
+                            Column(
+                                Modifier.fillMaxWidth().background(ComboBg, RoundedCornerShape(12.dp)),
+                            ) {
+                                combos[i].forEachIndexed { k, c ->
+                                    if (k > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = ComboDivider)
+                                    ComboRow(c, str, trailing = {
+                                        IconButton(onClick = { combos[i].removeAt(k) }) {
+                                            Icon(Icons.Filled.Close, str.delete, tint = ComboDesc)
+                                        }
+                                    })
                                 }
                             }
                         }
-                        if (combos[i].isNotEmpty()) {
-                            Text(str.tapToRemove, style = MaterialTheme.typography.bodySmall)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                combos[i].forEachIndexed { k, c ->
-                                    InputChip(
-                                        selected = true,
-                                        onClick = { combos[i].removeAt(k) },
-                                        label = {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                ComboCards(c, cardWidth = 16.dp)
-                                                Spacer(Modifier.width(6.dp))
-                                                Text("${str.combo(c)} ${c.value}")
-                                            }
-                                        },
-                                        modifier = Modifier.height(44.dp),
-                                        trailingIcon = { Icon(Icons.Filled.Close, str.delete, Modifier.size(16.dp)) },
-                                    )
-                                }
-                            }
+                        OutlinedButton(onClick = { pickerFor = i }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(str.addCombination)
                         }
                     }
                 }
@@ -720,11 +703,33 @@ fun RoundScreen(
                 }
             }
 
-            Button(onClick = { onSave(round) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text(str.saveHand, fontSize = 18.sp)
+            val allCombos = combos.flatMap { it.toList() }
+            val allTrumpsSide = combos.indexOfFirst { Combo.ALL_TRUMPS in it }
+            if (allTrumpsSide >= 0) {
+                Text(str.instantWinInfo(game.names[allTrumpsSide]), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            }
+            if (Combo.FOUR_7 in allCombos) {
+                // Four 7s: the hand is cancelled and dealt again, so nothing is saved.
+                Text(str.redealInfo, color = MaterialTheme.colorScheme.error)
+                Button(onClick = onCancel, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(str.redeal, fontSize = 16.sp)
+                }
+            } else {
+                Button(onClick = { onSave(round) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(str.saveHand, fontSize = 18.sp)
+                }
             }
             Spacer(Modifier.size(24.dp))
         }
+    }
+    pickerFor?.let { side ->
+        ComboPicker(
+            title = "${str.addCombination}: ${game.names[side]}",
+            str = str,
+            fourPlayers = game.sides == 2,
+            onPick = { c -> combos[side].add(c); pickerFor = null },
+            onDismiss = { pickerFor = null },
+        )
     }
 }
 

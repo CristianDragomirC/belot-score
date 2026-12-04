@@ -63,7 +63,14 @@ interface Strings {
     val tapToRemove: String
     val total: (Int) -> String
     val cardSum: (Int, Int) -> String
-    val combo: (Combo) -> String
+    val code: String
+    val combo: (Combo) -> String get() = { c: Combo -> c.title.get(code) }
+    val addCombination: String
+    val onlyFor4: String
+    val pointsLabel: (Int) -> String
+    val redealInfo: String
+    val redeal: String
+    val instantWinInfo: (String) -> String
     val penalty: String
     val penaltyHelp: String
     val tagPenalty: String
@@ -134,7 +141,13 @@ object Ro : Strings {
     override val tapToRemove = "Apasă pe o combinație ca s-o ștergi"
     override val total = { p: Int -> "Total: $p" }
     override val cardSum = { s: Int, t: Int -> "Puncte din cărți: $s / $t" }
-    override val combo = { c: Combo -> c.ro }
+    override val code = "ro"
+    override val addCombination = "Adaugă combinație"
+    override val onlyFor4 = "doar la 4"
+    override val pointsLabel = { p: Int -> if (p == 1) "+1 punct" else "+$p puncte" }
+    override val redealInfo = "Patru de 7: runda se anulează și cărțile se împart din nou. Mâna asta nu se salvează."
+    override val redeal = "Anulează runda (se împarte din nou)"
+    override val instantWinInfo = { n: String -> "Combinația Belot: $n câștigă jocul pe loc." }
     override val penalty = "Greșeală"
     override val penaltyHelp = "Scrie punctele exact cum sunt (poți pune minus cu ±). Nu se completează automat la 16 și nu se aplică reguli. Ex.: -10 și 0."
     override val tagPenalty = "greșeală"
@@ -205,7 +218,13 @@ object En : Strings {
     override val tapToRemove = "Tap a combination to remove it"
     override val total = { p: Int -> "Total: $p" }
     override val cardSum = { s: Int, t: Int -> "Card points: $s / $t" }
-    override val combo = { c: Combo -> c.en }
+    override val code = "en"
+    override val addCombination = "Add combination"
+    override val onlyFor4 = "4 players only"
+    override val pointsLabel = { p: Int -> if (p == 1) "+1 point" else "+$p points" }
+    override val redealInfo = "Four 7s: the hand is cancelled and dealt again. This hand won't be saved."
+    override val redeal = "Cancel the hand (deal again)"
+    override val instantWinInfo = { n: String -> "Belot combination: $n wins the game at once." }
     override val penalty = "Penalty"
     override val penaltyHelp = "Type the points exactly as they are (use ± for minus). Nothing is auto-completed to 16 and no rules apply. E.g. -10 and 0."
     override val tagPenalty = "penalty"
@@ -276,7 +295,13 @@ object Ru : Strings {
     override val tapToRemove = "Нажмите на комбинацию, чтобы удалить её"
     override val total = { p: Int -> "Всего: $p" }
     override val cardSum = { s: Int, t: Int -> "Очки за карты: $s / $t" }
-    override val combo = { c: Combo -> c.ru }
+    override val code = "ru"
+    override val addCombination = "Добавить комбинацию"
+    override val onlyFor4 = "только на 4"
+    override val pointsLabel = { p: Int -> "+$p очк." }
+    override val redealInfo = "Четыре семёрки: раздача отменяется, карты сдаются заново. Эта раздача не сохраняется."
+    override val redeal = "Отменить раздачу (сдать заново)"
+    override val instantWinInfo = { n: String -> "Комбинация Белот: $n сразу выигрывает игру." }
     override val penalty = "Штраф"
     override val penaltyHelp = "Введите очки точно как есть (минус – кнопкой ±). Ничего не дополняется до 16, правила не применяются. Напр.: -10 и 0."
     override val tagPenalty = "штраф"

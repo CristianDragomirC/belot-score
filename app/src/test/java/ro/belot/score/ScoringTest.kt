@@ -137,4 +137,22 @@ class ScoringTest {
         val none = scoreGame(listOf(Round(listOf(5, 11), taker = 0, bolts = emptyList())), rules).single()
         assertEquals(emptyMap<Int, Int>(), none.bolts)
     }
+
+    @Test
+    fun fourEights_cancelAllCombinationsExceptBella() {
+        val r = handFrom(
+            listOf(9, 7),
+            listOf(listOf(Combo.SUTA, Combo.BELOT), listOf(Combo.FOUR_8, Combo.TERTA)),
+            taker = 0,
+        )
+        assertEquals(listOf(11, 7), r.points)
+        assertEquals(18, r.outOf)
+    }
+
+    @Test
+    fun allTrumps_winsTheGameAtOnce() {
+        val r = handFrom(listOf(16, 0), listOf(listOf(Combo.ALL_TRUMPS), emptyList()), taker = 0)
+        assertEquals(0, gameWinner(listOf(r), listOf(16, 0), 101))
+        assertNull(gameWinner(listOf(Round(listOf(16, 0), taker = 0)), listOf(16, 0), 101))
+    }
 }
