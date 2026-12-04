@@ -3,7 +3,9 @@ import {
   HAND_POINTS, BOLTS_FOR_PENALTY, BOLT_PENALTY, COMBOS, COMBO_KEYS,
   scoreGame, totals as sumTotals, winner as findWinner, autoFillCards, handFrom, penaltyHand, outOf, boltSides,
 } from './scoring.js';
-import { Ro, En } from './strings.js';
+import { Ro, En, Ru } from './strings.js';
+
+const LANGS = { ro: Ro, en: En, ru: Ru };
 
 // ------------------------------------------------------------------ storage (same JSON shape as Android)
 
@@ -18,7 +20,7 @@ const store = {
 
 let games = store.load();
 let lang = store.lang;
-let S = lang === 'en' ? En : Ro;
+let S = LANGS[lang] || Ro;
 
 const results = (g) => scoreGame(g.rounds, g.rules);
 const gameTotals = (g) => sumTotals(results(g), g.names.length);
@@ -128,6 +130,7 @@ window.addEventListener('popstate', (e) => {
 
 function render() {
   document.querySelectorAll('.overlay').forEach((o) => o.remove());
+  document.documentElement.lang = lang;
   app.innerHTML = '';
   const view = ({
     home: Home, newGame: NewGame, play: Play, hand: HandEntry, penalty: Penalty,
@@ -165,7 +168,7 @@ function hidingFab(fab) {
 function Home() {
   const isStandalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const setLang = (l) => { lang = l; S = l === 'en' ? En : Ro; store.lang = l; render(); };
+  const setLang = (l) => { lang = l; S = LANGS[l]; store.lang = l; render(); };
 
   const fmt = new Intl.DateTimeFormat(S.dateLocale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -196,7 +199,7 @@ function Home() {
     navBar({
       title: '',
       actions: h('div', { class: 'segmented small' },
-        ['ro', 'en'].map((l) => h('button', { class: lang === l ? 'on' : '', onclick: () => setLang(l) }, l.toUpperCase()))),
+        ['ro', 'en', 'ru'].map((l) => h('button', { class: lang === l ? 'on' : '', onclick: () => setLang(l) }, l.toUpperCase()))),
     }),
     h('main', { class: 'content' },
       h('h1', { class: 'large-title' }, S.appTitle),

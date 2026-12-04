@@ -6,13 +6,13 @@ export const BOLTS_FOR_PENALTY = 3;
 export const BOLT_PENALTY = 10;
 
 export const COMBOS = {
-  TERTA: { value: 2, ro: 'Terță', en: 'Tierce' },
-  CINQUANTE: { value: 5, ro: '50', en: '50' },
-  SUTA: { value: 10, ro: '100', en: '100' },
-  BELOT: { value: 2, ro: 'Bella', en: 'Bella' },
-  CAREU: { value: 10, ro: 'Careu', en: 'Four of a kind' },
-  CAREU_9: { value: 15, ro: 'Careu de 9', en: 'Four nines' },
-  CAREU_J: { value: 20, ro: 'Careu de valeți', en: 'Four jacks' },
+  TERTA: { value: 2, ro: 'Terță', en: 'Tierce', ru: 'Терц' },
+  CINQUANTE: { value: 5, ro: '50', en: '50', ru: '50' },
+  SUTA: { value: 10, ro: '100', en: '100', ru: '100' },
+  BELOT: { value: 2, ro: 'Bella', en: 'Bella', ru: 'Белла' },
+  CAREU: { value: 10, ro: 'Careu', en: 'Four of a kind', ru: 'Каре' },
+  CAREU_9: { value: 15, ro: 'Careu de 9', en: 'Four nines', ru: 'Каре девяток' },
+  CAREU_J: { value: 20, ro: 'Careu de valeți', en: 'Four jacks', ru: 'Каре вальтов' },
 };
 export const COMBO_KEYS = Object.keys(COMBOS);
 
