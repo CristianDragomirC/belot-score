@@ -12,7 +12,7 @@ export const COMBOS = {
   BELOT: { value: 2, ro: 'Bella', en: 'Bella', ru: 'Белла' },
   CAREU: { value: 10, ro: 'Careu', en: 'Four of a kind', ru: 'Каре' },
   CAREU_9: { value: 15, ro: 'Careu de 9', en: 'Four nines', ru: 'Каре девяток' },
-  CAREU_J: { value: 20, ro: 'Careu de valeți', en: 'Four jacks', ru: 'Каре вальтов' },
+  CAREU_J: { value: 20, ro: 'Careu de valeți', en: 'Four jacks', ru: 'Каре валетов' },
 };
 export const COMBO_KEYS = Object.keys(COMBOS);
 
