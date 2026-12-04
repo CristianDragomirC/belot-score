@@ -1,7 +1,7 @@
 // Belot score keeper for iPhone (and any phone browser). Same features as the Android app.
 import {
   HAND_POINTS, BOLTS_FOR_PENALTY, BOLT_PENALTY, COMBOS, COMBO_KEYS,
-  scoreGame, totals as sumTotals, winner as findWinner, autoFillCards, handFrom, penaltyHand, outOf, boltSides,
+  scoreGame, totals as sumTotals, gameWinner, autoFillCards, handFrom, countedCombos, penaltyHand, outOf, boltSides,
 } from './scoring.js';
 import { Ro, En, Ru } from './strings.js';
 
@@ -24,7 +24,7 @@ let S = LANGS[lang] || Ro;
 
 const results = (g) => scoreGame(g.rounds, g.rules);
 const gameTotals = (g) => sumTotals(results(g), g.names.length);
-const gameWinner = (g) => findWinner(gameTotals(g), g.rules.target);
+const winnerOf = (g) => gameWinner(g.rounds, gameTotals(g), g.rules.target);
 
 function update(newGames) { games = newGames; store.save(games); }
 function replace(game) { update(games.map((g) => (g.id === game.id ? game : g))); }
@@ -176,7 +176,7 @@ function Home() {
     ? h('div', { class: 'empty', html: S.noGames })
     : h('div', { class: 'list' }, [...games].reverse().map((g) => {
       const tot = gameTotals(g);
-      const w = findWinner(tot, g.rules.target);
+      const w = gameWinner(g.rounds, tot, g.rules.target);
       return h('div', { class: 'card game-card', onclick: () => go({ name: 'play', id: g.id }) },
         h('div', { class: 'grow' },
           h('div', { class: 'game-line' }, g.names.map((n, i) => h('span', { class: 'gl-item' + (w === i ? ' win' : '') }, `${n} `, h('b', {}, tot[i])))),
@@ -292,7 +292,7 @@ function Play({ id }) {
   if (!game) { setTimeout(() => go({ name: 'home' }, { replaceState: true })); return h('div'); }
   const res = results(game);
   const tot = sumTotals(res, game.names.length);
-  const w = findWinner(tot, game.rules.target);
+  const w = gameWinner(game.rounds, tot, game.rules.target);
   const hanging = res[res.length - 1]?.hangingAfter || 0;
   const boltNow = res[res.length - 1]?.boltCounts || [];
 
@@ -382,6 +382,52 @@ function Play({ id }) {
   );
 }
 
+// Example cards for each combination, as shown on belot.md/reguli: overlapping cards, rank over suit.
+const C = (ranks, suit) => ranks.map((r) => [r, suit]);
+const FOUR = (r) => [[r, '♦'], [r, '♥'], [r, '♣'], [r, '♠']];
+const COMBO_CARDS = {
+  BELOT: [['Q', '♥'], ['K', '♥']],
+  TERTA: C(['9', '10', 'J'], '♣'),
+  CINQUANTE: C(['9', '10', 'J', 'Q'], '♠'),
+  SUTA: C(['9', '10', 'J', 'Q', 'K'], '♦'),
+  CAREU: FOUR('A'),
+  CAREU_9: FOUR('9'),
+  CAREU_J: FOUR('J'),
+  ALL_TRUMPS: C(['7', '8', '9', '10', 'J', 'Q', 'K', 'A'], '♥'),
+  FOUR_8: FOUR('8'),
+  FOUR_7: FOUR('7'),
+};
+function comboCards(c) {
+  const cards = COMBO_CARDS[c];
+  return h('span', { class: 'fan' + (cards.length > 5 ? ' tight' : ''), 'aria-hidden': 'true' },
+    cards.map(([r, s], k) => h('span', { class: 'pc' + (s === '♥' || s === '♦' ? ' red' : '') },
+      h('b', {}, r), h('i', {}, s), k === cards.length - 1 ? h('u', {}, s) : null)));
+}
+/** One row like on belot.md: cards, bold name, grey description, yellow points or effect. */
+function comboRow(c, { onClick, trailing }) {
+  const info = COMBOS[c];
+  return h(onClick ? 'button' : 'div', { class: 'combo-row', onclick: onClick },
+    h('span', { class: 'cr-cards' }, comboCards(c)),
+    h('span', { class: 'cr-text' },
+      h('span', { class: 'cr-name' }, S.combo(c), info.effect ? h('span', { class: 'pill' }, S.onlyFor4) : null),
+      info.desc ? h('span', { class: 'cr-desc' }, S.tr(info.desc)) : null,
+      h('span', { class: 'cr-pts' }, info.effect ? S.tr(info.effect) : S.points(info.value))),
+    trailing || null);
+}
+/** Bottom sheet listing every combination to pick from. */
+function comboPicker(title, fourPlayers, onPick) {
+  const close = () => { overlay.classList.add('closing'); setTimeout(() => overlay.remove(), 200); };
+  const overlay = h('div', { class: 'overlay sheet-overlay', onclick: (e) => { if (e.target === overlay) close(); } },
+    h('div', { class: 'sheet', role: 'dialog' },
+      h('div', { class: 'sheet-head' }, h('span', { class: 'grow' }, title), h('button', { class: 'sheet-close', onclick: close, 'aria-label': S.cancel }, '✕')),
+      h('div', { class: 'combo-list sheet-list' },
+        COMBO_KEYS.filter((c) => fourPlayers || !COMBOS[c].effect).map((c) => comboRow(c, {
+          onClick: () => { onPick(c); close(); }, trailing: h('span', { class: 'cr-add' }, '+'),
+        }))),
+    ));
+  document.body.append(overlay);
+}
+
 function badge(text, error) {
   return h('span', { class: 'badge' + (error ? ' err' : '') }, text);
 }
@@ -420,6 +466,8 @@ function HandEntry({ id, index }) {
   const boltInfo = h('div', { class: 'bolt-info' });
   const resultText = h('div', { class: 'result-text' });
   const resultCards = h('div', { class: 'result-cards' });
+  const specialInfo = h('div', { class: 'special-info' });
+  const saveBtn = h('button', { class: 'primary-btn' });
   const manualBox = h('div', { class: 'manual-row' });
 
   function onCardsTyped(i, v) {
@@ -434,16 +482,14 @@ function HandEntry({ id, index }) {
     const titleEl = h('div', { class: 'side-name' });
     const totalEl = h('div', { class: 'side-total' });
     const field = numberField({ value: typed[i], maxDigits: 3, big: true, label: S.cardPoints, onChange: (v) => onCardsTyped(i, v) });
-    const chosen = h('div', { class: 'chip-row chosen' });
-    const removeHint = h('div', { class: 'hint-small' }, S.tapToRemove);
-    const comboBtns = h('div', { class: 'combo-grid' }, COMBO_KEYS.map((c) =>
-      h('button', { class: 'combo-btn', onclick: () => { combos[i].push(c); refresh(); } }, `+ ${S.combo(c)} `, h('span', { class: 'cv' }, `(${COMBOS[c].value})`))));
+    const chosen = h('div', { class: 'combo-list chosen' });
+    const addBtn = h('button', { class: 'add-combo', onclick: () => comboPicker(`${S.addCombination}: ${name}`, n === 2, (c) => { combos[i].push(c); refresh(); }) }, icon('plus'), S.addCombination);
     const card = h('div', { class: 'card side-card' },
       h('div', { class: 'side-head' }, titleEl, totalEl),
       field,
       h('div', { class: 'label' }, S.combinations),
-      comboBtns, removeHint, chosen);
-    sideCards.push({ card, titleEl, totalEl, field, chosen, removeHint });
+      chosen, addBtn);
+    sideCards.push({ card, titleEl, totalEl, field, chosen });
   });
 
   function refresh() {
@@ -460,15 +506,17 @@ function HandEntry({ id, index }) {
       sc.totalEl.textContent = S.total(round.points[i]);
       sc.card.classList.toggle('is-taker', taker === i);
       sc.chosen.innerHTML = '';
-      combos[i].forEach((c, k) => sc.chosen.append(h('button', { class: 'chip on removable', onclick: () => { combos[i].splice(k, 1); refresh(); } }, `${S.combo(c)} ${COMBOS[c].value} ✕`)));
-      sc.removeHint.hidden = combos[i].length === 0;
+      combos[i].forEach((c, k) => sc.chosen.append(comboRow(c, {
+        trailing: h('button', { class: 'cr-remove', 'aria-label': S.delete, onclick: () => { combos[i].splice(k, 1); refresh(); } }, '✕'),
+      })));
+      sc.chosen.hidden = combos[i].length === 0;
     });
 
     const cardSum = typed.reduce((s, t) => s + toInt(t), 0);
     const ok = cardSum === HAND_POINTS;
     cardSumEl.textContent = S.cardSum(cardSum, HAND_POINTS) + (ok ? ' ✓' : '');
     cardSumEl.className = 'sum-line ' + (ok ? 'ok' : 'bad');
-    const comboSum = combos.flat().reduce((s, c) => s + COMBOS[c].value, 0);
+    const comboSum = countedCombos(combos).flat().reduce((s, c) => s + COMBOS[c].value, 0);
     outOfEl.textContent = S.playedOutOf(HAND_POINTS + comboSum, comboSum);
 
     const effective = boltSides(round, preview.outcome);
@@ -479,6 +527,16 @@ function HandEntry({ id, index }) {
     }, nm)));
     boltInfo.innerHTML = '';
     Object.entries(preview.bolts).forEach(([side, b]) => boltInfo.append(h('div', {}, S.boltInfo(game.names[side], b))));
+
+    const all = combos.flat();
+    const allTrumpsSide = combos.findIndex((c) => c.includes('ALL_TRUMPS'));
+    const redeal = all.includes('FOUR_7');
+    specialInfo.innerHTML = '';
+    if (allTrumpsSide >= 0) specialInfo.append(h('div', { class: 'win-info' }, S.instantWinInfo(game.names[allTrumpsSide])));
+    if (redeal) specialInfo.append(h('div', { class: 'warn-text' }, S.redealInfo));
+    saveBtn.textContent = redeal ? S.redeal : S.saveHand;
+    saveBtn.classList.toggle('danger', redeal);
+    saveBtn.onclick = redeal ? () => history.back() : save;
 
     resultText.hidden = manualOn; resultCards.hidden = manualOn; manualBox.hidden = !manualOn;
     if (!manualOn) {
@@ -530,7 +588,8 @@ function HandEntry({ id, index }) {
       h('div', { class: 'hint-small' }, S.boltHelp), boltInfo,
       h('div', { class: 'section-title' }, S.result), resultText, resultCards,
       h('div', { class: 'group' }, manualSwitch), manualBox,
-      h('button', { class: 'primary-btn', onclick: save }, S.saveHand),
+      specialInfo,
+      saveBtn,
     ),
   );
 }
@@ -580,7 +639,7 @@ function Penalty({ id, index }) {
 
 const lastOpen = games[games.length - 1];
 history.replaceState({ name: 'home' }, '');
-if (lastOpen && gameWinner(lastOpen) == null) go({ name: 'play', id: lastOpen.id });
+if (lastOpen && winnerOf(lastOpen) == null) go({ name: 'play', id: lastOpen.id });
 else { screen = { name: 'home' }; render(); }
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

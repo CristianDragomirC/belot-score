@@ -60,7 +60,8 @@ export const Ro = {
   tapToRemove: 'Apasă pe o combinație ca s-o ștergi',
   total: (p) => `Total: ${p}`,
   cardSum: (s, t) => `Puncte din cărți: ${s} / ${t}`,
-  combo: (c) => COMBOS[c].ro,
+  combo: (c) => COMBOS[c].title.ro,
+  tr: (t) => t.ro,
   penalty: 'Greșeală',
   penaltyHelp: 'Scrie punctele exact cum sunt (poți pune minus cu ±). Nu se completează automat la 16 și nu se aplică reguli. Ex.: -10 și 0.',
   tagPenalty: 'greșeală',
@@ -71,6 +72,12 @@ export const Ro = {
   boltInfo: (n, b) => (b >= 3 ? `${n}: B${b} → -10 puncte, boltul o ia de la capăt` : `${n}: B${b}`),
   installHint: 'Pe iPhone: apasă butonul Partajează, apoi „Adaugă pe ecranul principal” ca s-o ai ca aplicație.',
   dateLocale: 'ro-RO',
+  addCombination: 'Adaugă combinație',
+  onlyFor4: 'doar la 4',
+  points: (p) => (p === 1 ? '+1 punct' : `+${p} puncte`),
+  redealInfo: 'Patru de 7: runda se anulează și cărțile se împart din nou. Mâna asta nu se salvează.',
+  redeal: 'Anulează runda (se împarte din nou)',
+  instantWinInfo: (n) => `Combinația Belot: ${n} câștigă jocul pe loc.`,
 };
 
 export const En = {
@@ -132,7 +139,8 @@ export const En = {
   tapToRemove: 'Tap a combination to remove it',
   total: (p) => `Total: ${p}`,
   cardSum: (s, t) => `Card points: ${s} / ${t}`,
-  combo: (c) => COMBOS[c].en,
+  combo: (c) => COMBOS[c].title.en,
+  tr: (t) => t.en,
   penalty: 'Penalty',
   penaltyHelp: 'Type the points exactly as they are (use ± for minus). Nothing is auto-completed to 16 and no rules apply. E.g. -10 and 0.',
   tagPenalty: 'penalty',
@@ -143,6 +151,12 @@ export const En = {
   boltInfo: (n, b) => (b >= 3 ? `${n}: B${b} → -10 points, bolts start over` : `${n}: B${b}`),
   installHint: 'On iPhone: tap the Share button, then “Add to Home Screen” to keep it as an app.',
   dateLocale: 'en-GB',
+  addCombination: 'Add combination',
+  onlyFor4: '4 players only',
+  points: (p) => (p === 1 ? '+1 point' : `+${p} points`),
+  redealInfo: "Four 7s: the hand is cancelled and dealt again. This hand won't be saved.",
+  redeal: 'Cancel the hand (deal again)',
+  instantWinInfo: (n) => `Belot combination: ${n} wins the game at once.`,
 };
 
 export const Ru = {
@@ -204,7 +218,8 @@ export const Ru = {
   tapToRemove: 'Нажмите на комбинацию, чтобы удалить её',
   total: (p) => `Итого: ${p}`,
   cardSum: (s, t) => `Очки за карты: ${s} / ${t}`,
-  combo: (c) => COMBOS[c].ru,
+  combo: (c) => COMBOS[c].title.ru,
+  tr: (t) => t.ru,
   penalty: 'Штраф',
   penaltyHelp: 'Впишите очки точно (минус ставится кнопкой ±). Ничего не дополняется до 16 и правила не применяются. Напр.: -10 и 0.',
   tagPenalty: 'штраф',
@@ -215,4 +230,10 @@ export const Ru = {
   boltInfo: (n, b) => (b >= 3 ? `${n}: B${b} → -10 очков, болты с начала` : `${n}: B${b}`),
   installHint: 'На iPhone: нажмите «Поделиться», затем «На экран „Домой“», чтобы установить как приложение.',
   dateLocale: 'ru-RU',
+  addCombination: 'Добавить комбинацию',
+  onlyFor4: 'только на 4',
+  points: (p) => `+${p} очк.`,
+  redealInfo: 'Четыре семёрки: раздача отменяется, карты сдаются заново. Эта раздача не сохраняется.',
+  redeal: 'Отменить раздачу (сдать заново)',
+  instantWinInfo: (n) => `Комбинация Белот: ${n} сразу выигрывает игру.`,
 };
