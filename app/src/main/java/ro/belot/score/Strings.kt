@@ -1,0 +1,177 @@
+package ro.belot.score
+
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/** All on-screen text, in Romanian and English. */
+interface Strings {
+    val appTitle: String
+    val newGame: String
+    val noGames: String
+    val winnerIs: (String) -> String
+    val inProgress: String
+    val toTarget: (Int) -> String
+    val deleteGameQ: String
+    val delete: String
+    val cancel: String
+    val back: String
+    val yes: String
+    val no: String
+    val save: String
+    val howManyPlayers: String
+    val threePlayers: String
+    val fourPlayers: String
+    val playerNames: String
+    val teamNames: String
+    val player: (Int) -> String
+    val team: (Int) -> String
+    val defaultTeams: List<String>
+    val playTo: String
+    val rules: String
+    val tieHangsRule: String
+    val startGame: String
+    val gameTo: (Int) -> String
+    val target: String
+    val undoLastQ: String
+    val newHand: String
+    val left: (Int) -> String
+    val won: (String) -> String
+    val rematch: String
+    val levelAboveTarget: String
+    val hangingInfo: (Int) -> String
+    val emptyHands: String
+    val tagManual: String
+    val tagMade: String
+    val tagInside: String
+    val tagTie: String
+    val tagHanging: (Int) -> String
+    val hand: (Int) -> String
+    val deleteHand: String
+    val whoTook: String
+    val nobody: String
+    val handTotal: String
+    val result: String
+    val resNoTaker: String
+    val resMade: (String) -> String
+    val resInside: (String, String) -> String
+    val resTie: (String) -> String
+    val manualEntry: String
+    val saveHand: String
+    val language: String
+    val and: String
+}
+
+object Ro : Strings {
+    override val appTitle = "Belot – Scor"
+    override val newGame = "Joc nou"
+    override val noGames = "Niciun joc încă.\nApasă „Joc nou” ca să începi."
+    override val winnerIs = { n: String -> "Câștigător: $n" }
+    override val inProgress = "În desfășurare"
+    override val toTarget = { t: Int -> "până la $t" }
+    override val deleteGameQ = "Ștergi jocul?"
+    override val delete = "Șterge"
+    override val cancel = "Anulează"
+    override val back = "Înapoi"
+    override val yes = "Da"
+    override val no = "Nu"
+    override val save = "Salvează"
+    override val howManyPlayers = "Câți jucători?"
+    override val threePlayers = "3 jucători"
+    override val fourPlayers = "4 jucători (2 echipe)"
+    override val playerNames = "Nume jucători"
+    override val teamNames = "Nume echipe"
+    override val player = { i: Int -> "Jucător $i" }
+    override val team = { i: Int -> "Echipa $i" }
+    override val defaultTeams = listOf("Noi", "Voi")
+    override val playTo = "Se joacă până la"
+    override val rules = "Reguli"
+    override val tieHangsRule = "La egalitate (litigiu), punctele celui care a luat rămân „agățate” și le ia câștigătorul mâinii următoare"
+    override val startGame = "Începe jocul"
+    override val gameTo = { t: Int -> "Joc până la $t" }
+    override val target = "Țintă"
+    override val undoLastQ = "Anulezi ultima mână?"
+    override val newHand = "Mână nouă"
+    override val left = { n: Int -> "mai are $n" }
+    override val won = { n: String -> "🏆 A câștigat $n!" }
+    override val rematch = "Revanșă (aceiași jucători)"
+    override val levelAboveTarget = "Egalitate peste țintă – mai jucați o mână."
+    override val hangingInfo = { p: Int -> "Puncte agățate (litigiu): $p – le ia câștigătorul mâinii următoare." }
+    override val emptyHands = "Apasă „Mână nouă” după fiecare mână jucată."
+    override val tagManual = "manual"
+    override val tagMade = "a luat ✓"
+    override val tagInside = "căzut ✗"
+    override val tagTie = "litigiu"
+    override val tagHanging = { p: Int -> "+$p agățate" }
+    override val hand = { i: Int -> "Mâna $i" }
+    override val deleteHand = "Șterge mâna"
+    override val whoTook = "Cine a luat?"
+    override val nobody = "Nimeni"
+    override val handTotal = "Puncte în mâna asta"
+    override val result = "Rezultat"
+    override val resNoTaker = "Nu e ales cine a luat – se trec punctele așa cum sunt."
+    override val resMade = { n: String -> "$n a făcut." }
+    override val resInside = { n: String, to: String -> "$n e căzut – punctele lui merg la $to." }
+    override val resTie = { n: String -> "Litigiu – punctele lui $n rămân agățate." }
+    override val manualEntry = "Scriu scorul manual (fără reguli)"
+    override val saveHand = "Salvează mâna"
+    override val language = "Limba"
+    override val and = " și "
+}
+
+object En : Strings {
+    override val appTitle = "Belot – Score"
+    override val newGame = "New game"
+    override val noGames = "No games yet.\nTap “New game” to start."
+    override val winnerIs = { n: String -> "Winner: $n" }
+    override val inProgress = "In progress"
+    override val toTarget = { t: Int -> "to $t" }
+    override val deleteGameQ = "Delete this game?"
+    override val delete = "Delete"
+    override val cancel = "Cancel"
+    override val back = "Back"
+    override val yes = "Yes"
+    override val no = "No"
+    override val save = "Save"
+    override val howManyPlayers = "How many players?"
+    override val threePlayers = "3 players"
+    override val fourPlayers = "4 players (2 teams)"
+    override val playerNames = "Player names"
+    override val teamNames = "Team names"
+    override val player = { i: Int -> "Player $i" }
+    override val team = { i: Int -> "Team $i" }
+    override val defaultTeams = listOf("Us", "Them")
+    override val playTo = "Play to"
+    override val rules = "Rules"
+    override val tieHangsRule = "On a tie, the taker's points are held and go to the winner of the next hand"
+    override val startGame = "Start game"
+    override val gameTo = { t: Int -> "Game to $t" }
+    override val target = "Target"
+    override val undoLastQ = "Undo the last hand?"
+    override val newHand = "New hand"
+    override val left = { n: Int -> "$n to go" }
+    override val won = { n: String -> "🏆 $n wins!" }
+    override val rematch = "Rematch (same players)"
+    override val levelAboveTarget = "Level above the target – play another hand."
+    override val hangingInfo = { p: Int -> "Held points (tie): $p – they go to the winner of the next hand." }
+    override val emptyHands = "Tap “New hand” after each hand you play."
+    override val tagManual = "manual"
+    override val tagMade = "made ✓"
+    override val tagInside = "inside ✗"
+    override val tagTie = "tie"
+    override val tagHanging = { p: Int -> "+$p held" }
+    override val hand = { i: Int -> "Hand $i" }
+    override val deleteHand = "Delete hand"
+    override val whoTook = "Who took the contract?"
+    override val nobody = "Nobody"
+    override val handTotal = "Points this hand"
+    override val result = "Result"
+    override val resNoTaker = "No taker chosen – points are written as typed."
+    override val resMade = { n: String -> "$n made it." }
+    override val resInside = { n: String, to: String -> "$n is inside – their points go to $to." }
+    override val resTie = { n: String -> "Tie – $n's points are held." }
+    override val manualEntry = "Type the score by hand (no rules)"
+    override val saveHand = "Save hand"
+    override val language = "Language"
+    override val and = " and "
+}
+
+val LocalStrings = staticCompositionLocalOf<Strings> { Ro }

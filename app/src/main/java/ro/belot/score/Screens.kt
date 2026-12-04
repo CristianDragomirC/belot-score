@@ -1,0 +1,555 @@
+package ro.belot.score
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// ---------------------------------------------------------------- Home
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    games: List<Game>,
+    onNewGame: () -> Unit,
+    onOpen: (Game) -> Unit,
+    onDelete: (Game) -> Unit,
+    language: String,
+    onLanguage: (String) -> Unit,
+) {
+    val str = LocalStrings.current
+    var toDelete by remember { mutableStateOf<Game?>(null) }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(str.appTitle) },
+                actions = {
+                    FilterChip(selected = language == "ro", onClick = { onLanguage("ro") }, label = { Text("RO") })
+                    Spacer(Modifier.width(6.dp))
+                    FilterChip(selected = language == "en", onClick = { onLanguage("en") }, label = { Text("EN") })
+                    Spacer(Modifier.width(8.dp))
+                },
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onNewGame,
+                icon = { Icon(Icons.Filled.Add, null) },
+                text = { Text(str.newGame) },
+            )
+        },
+    ) { pad ->
+        if (games.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(pad).padding(32.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    str.noGames,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        } else {
+            val fmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale(language)) }
+            LazyColumn(
+                Modifier.fillMaxSize().padding(pad),
+                contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                itemsIndexed(games.reversed()) { _, g ->
+                    val totals = g.totals
+                    val w = g.winner
+                    Card(Modifier.fillMaxWidth().clickable { onOpen(g) }) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    g.names.indices.joinToString("  ·  ") { "${g.names[it]} ${totals[it]}" },
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    fmt.format(Date(g.id)) + "  ·  " +
+                                        (if (w != null) str.winnerIs(g.names[w]) else str.inProgress) +
+                                        "  ·  " + str.toTarget(g.rules.target),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            IconButton(onClick = { toDelete = g }) { Icon(Icons.Filled.Delete, str.delete) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    toDelete?.let { g ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text(str.deleteGameQ) },
+            text = { Text(g.names.joinToString(" vs ")) },
+            confirmButton = { TextButton(onClick = { onDelete(g); toDelete = null }) { Text(str.delete) } },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(str.cancel) } },
+        )
+    }
+}
+
+// ---------------------------------------------------------------- New game
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NewGameScreen(
+    lastNames: List<String>?,
+    onBack: () -> Unit,
+    onStart: (List<String>, Rules) -> Unit,
+) {
+    val str = LocalStrings.current
+    var players by remember { mutableStateOf(if (lastNames?.size == 3) 3 else 4) }
+    val names3 = remember {
+        mutableStateListOf(*(lastNames?.takeIf { it.size == 3 } ?: (1..3).map { str.player(it) }).toTypedArray())
+    }
+    val names4 = remember {
+        mutableStateListOf(*(lastNames?.takeIf { it.size == 2 } ?: str.defaultTeams).toTypedArray())
+    }
+    var targetText by remember { mutableStateOf("101") }
+    var tieHangs by remember { mutableStateOf(true) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(str.newGame) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, str.back) } },
+            )
+        },
+    ) { pad ->
+        Column(
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(str.howManyPlayers, style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = players == 3, onClick = { players = 3 }, label = { Text(str.threePlayers) })
+                FilterChip(selected = players == 4, onClick = { players = 4 }, label = { Text(str.fourPlayers) })
+            }
+
+            Text(if (players == 3) str.playerNames else str.teamNames, style = MaterialTheme.typography.titleMedium)
+            val list = if (players == 3) names3 else names4
+            list.indices.forEach { i ->
+                OutlinedTextField(
+                    value = list[i],
+                    onValueChange = { list[i] = it },
+                    label = { Text(if (players == 3) str.player(i + 1) else str.team(i + 1)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            Text(str.playTo, style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf("51", "101", "151").forEach { t ->
+                    FilterChip(selected = targetText == t, onClick = { targetText = t }, label = { Text(t) })
+                }
+                OutlinedTextField(
+                    value = targetText,
+                    onValueChange = { v -> targetText = v.filter { it.isDigit() }.take(5) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.width(100.dp),
+                )
+            }
+
+            HorizontalDivider()
+            Text(str.rules, style = MaterialTheme.typography.titleMedium)
+            SwitchRow(str.tieHangsRule, tieHangs) { tieHangs = it }
+
+            Spacer(Modifier.height(8.dp))
+            val target = targetText.toIntOrNull() ?: 0
+            Button(
+                onClick = {
+                    val names = list.mapIndexed { i, n ->
+                        n.trim().ifEmpty { if (players == 3) str.player(i + 1) else str.team(i + 1) }
+                    }
+                    onStart(names, Rules(target = target, tieHangs = tieHangs))
+                },
+                enabled = target > 0,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text(str.startGame, fontSize = 18.sp) }
+        }
+    }
+}
+
+@Composable
+internal fun SwitchRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.weight(1f).padding(end = 12.dp))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+// ---------------------------------------------------------------- Game
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GameScreen(
+    game: Game,
+    onBack: () -> Unit,
+    onAddRound: () -> Unit,
+    onEditRound: (Int) -> Unit,
+    onUndo: () -> Unit,
+    onChangeTarget: (Int) -> Unit,
+    onRematch: () -> Unit,
+) {
+    val str = LocalStrings.current
+    val results = game.results
+    val totals = totals(results, game.sides)
+    val winner = winner(totals, game.rules.target)
+    val hanging = results.lastOrNull()?.hangingAfter ?: 0
+    var confirmUndo by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(str.gameTo(game.rules.target)) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, str.back) } },
+                actions = {
+                    TextButton(onClick = { editTarget = true }) { Text(str.target) }
+                    if (game.rounds.isNotEmpty()) {
+                        IconButton(onClick = { confirmUndo = true }) { Icon(Icons.Filled.Refresh, str.undoLastQ) }
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            if (winner == null) {
+                ExtendedFloatingActionButton(
+                    onClick = onAddRound,
+                    icon = { Icon(Icons.Filled.Add, null) },
+                    text = { Text(str.newHand) },
+                )
+            }
+        },
+    ) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad)) {
+            // Totals
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                game.names.forEachIndexed { i, name ->
+                    val isWinner = winner == i
+                    Card(
+                        Modifier.weight(1f),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isWinner) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        ),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                            Text("${totals[i]}", fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                            LinearProgressIndicator(
+                                progress = { (totals[i].toFloat() / game.rules.target).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            )
+                            val left = game.rules.target - totals[i]
+                            Text(
+                                if (left > 0) str.left(left) else "🏆",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (winner != null) {
+                Card(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                ) {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(str.won(game.names[winner]), style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.height(8.dp))
+                        Button(onClick = onRematch) { Text(str.rematch) }
+                    }
+                }
+            } else if (game.rules.target <= totals.max() && winner == null) {
+                Text(
+                    str.levelAboveTarget,
+                    Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            if (hanging > 0) {
+                Text(
+                    str.hangingInfo(hanging),
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+
+            // Round table header
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("#", Modifier.width(32.dp), style = MaterialTheme.typography.labelLarge)
+                game.names.forEach {
+                    Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            HorizontalDivider()
+
+            if (game.rounds.isEmpty()) {
+                Text(
+                    str.emptyHands,
+                    Modifier.fillMaxWidth().padding(24.dp),
+                    textAlign = TextAlign.Center,
+                )
+            }
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
+                itemsIndexed(game.rounds) { i, round ->
+                    val r = results[i]
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onEditRound(i) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("${i + 1}", Modifier.width(32.dp), style = MaterialTheme.typography.bodySmall)
+                        r.points.forEachIndexed { side, p ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("$p", fontSize = 18.sp, fontWeight = if (round.taker == side) FontWeight.Bold else FontWeight.Normal)
+                                val tag = when {
+                                    r.outcome == Outcome.MANUAL -> if (side == 0) str.tagManual else null
+                                    round.taker != side -> null
+                                    r.outcome == Outcome.MADE -> str.tagMade
+                                    r.outcome == Outcome.INSIDE -> str.tagInside
+                                    r.outcome == Outcome.TIE -> str.tagTie
+                                    else -> null
+                                }
+                                if (tag != null) Badge(tag, r.outcome == Outcome.INSIDE)
+                                if (r.releasedTo == side) Badge(str.tagHanging(r.releasedHanging), false)
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+
+    if (confirmUndo) {
+        AlertDialog(
+            onDismissRequest = { confirmUndo = false },
+            title = { Text(str.undoLastQ) },
+            confirmButton = { TextButton(onClick = { onUndo(); confirmUndo = false }) { Text(str.yes) } },
+            dismissButton = { TextButton(onClick = { confirmUndo = false }) { Text(str.no) } },
+        )
+    }
+    if (editTarget) {
+        var t by remember { mutableStateOf(game.rules.target.toString()) }
+        AlertDialog(
+            onDismissRequest = { editTarget = false },
+            title = { Text(str.playTo) },
+            text = {
+                OutlinedTextField(
+                    value = t,
+                    onValueChange = { v -> t = v.filter { it.isDigit() }.take(5) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { t.toIntOrNull()?.takeIf { it > 0 }?.let(onChangeTarget); editTarget = false },
+                ) { Text(str.save) }
+            },
+            dismissButton = { TextButton(onClick = { editTarget = false }) { Text(str.cancel) } },
+        )
+    }
+}
+
+@Composable
+private fun Badge(text: String, error: Boolean) {
+    Text(
+        text,
+        Modifier
+            .padding(top = 2.dp)
+            .background(
+                if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                RoundedCornerShape(6.dp),
+            )
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+        style = MaterialTheme.typography.labelSmall,
+    )
+}
+
+// ---------------------------------------------------------------- Hand entry
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RoundScreen(
+    game: Game,
+    existing: Round?,
+    roundNumber: Int,
+    onCancel: () -> Unit,
+    onSave: (Round) -> Unit,
+    onDelete: (() -> Unit)?,
+) {
+    val str = LocalStrings.current
+    val n = game.sides
+    val typed = remember {
+        mutableStateListOf(*List(n) { existing?.points?.getOrNull(it)?.toString() ?: "" }.toTypedArray())
+    }
+    var taker by remember { mutableStateOf(existing?.taker) }
+    var manualOn by remember { mutableStateOf(existing?.manual != null) }
+    val manual = remember {
+        mutableStateListOf(*(existing?.manual ?: List(n) { 0 }).map { it.toString() }.toTypedArray())
+    }
+
+    val round = Round(
+        points = typed.map { it.toIntOrNull() ?: 0 },
+        taker = taker,
+        manual = if (manualOn) manual.map { it.toIntOrNull() ?: 0 } else null,
+    )
+    // Score the game up to and including this hand, so held (tie) points show correctly.
+    val idx = existing?.let { e -> game.rounds.indexOfFirst { it === e } } ?: -1
+    val upTo = if (idx >= 0) game.rounds.take(idx) + round else game.rounds + round
+    val preview = scoreGame(upTo, game.rules).last()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(str.hand(roundNumber)) },
+                navigationIcon = { IconButton(onClick = onCancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, str.back) } },
+                actions = {
+                    if (onDelete != null) IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, str.deleteHand) }
+                },
+            )
+        },
+    ) { pad ->
+        Column(
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(str.whoTook, style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                game.names.forEachIndexed { i, name ->
+                    FilterChip(selected = taker == i, onClick = { taker = i }, label = { Text(name) })
+                }
+                FilterChip(selected = taker == null, onClick = { taker = null }, label = { Text(str.nobody) })
+            }
+
+            Text(str.handTotal, style = MaterialTheme.typography.titleMedium)
+            game.names.forEachIndexed { i, name ->
+                OutlinedTextField(
+                    value = typed[i],
+                    onValueChange = { v -> typed[i] = v.filter { it.isDigit() }.take(4) },
+                    label = { Text(name + if (taker == i) " ★" else "") },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.headlineSmall,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            HorizontalDivider()
+            Text(str.result, style = MaterialTheme.typography.titleMedium)
+            if (!manualOn) {
+                val t = taker
+                val label = when {
+                    t == null || preview.outcome == Outcome.NO_TAKER -> str.resNoTaker
+                    preview.outcome == Outcome.MADE -> str.resMade(game.names[t])
+                    preview.outcome == Outcome.INSIDE ->
+                        str.resInside(game.names[t], preview.insideTo.joinToString(str.and) { game.names[it] })
+                    else -> str.resTie(game.names[t])
+                }
+                Text(label)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    preview.points.forEachIndexed { i, p ->
+                        Card(Modifier.weight(1f)) {
+                            Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(game.names[i], maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+                                Text("+$p", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+            SwitchRow(str.manualEntry, manualOn) { on ->
+                if (on) preview.points.forEachIndexed { i, p -> manual[i] = p.toString() }
+                manualOn = on
+            }
+            if (manualOn) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    manual.indices.forEach { i ->
+                        OutlinedTextField(
+                            value = manual[i],
+                            onValueChange = { v -> manual[i] = v.filter { it.isDigit() || it == '-' }.take(5) },
+                            label = { Text(game.names[i], maxLines = 1) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            Button(onClick = { onSave(round) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text(str.saveHand, fontSize = 18.sp)
+            }
+            Spacer(Modifier.size(24.dp))
+        }
+    }
+}
