@@ -1,6 +1,6 @@
 # Belot – Score
 
-An Android app to keep score for Moldovan Belot, with 3 players (each for themselves) or 4 players (two teams). Romanian and English.
+An Android app and an iPhone web app to keep score for Moldovan Belot, with 3 players (each for themselves) or 4 players (two teams). Romanian and English.
 
 ## Rules the app uses
 
@@ -14,6 +14,14 @@ An Android app to keep score for Moldovan Belot, with 3 players (each for themse
 ## Install
 
 Download `Belot.apk` from the latest release and open it on the phone. Android will ask to allow installing apps from that source the first time.
+
+## iPhone
+
+The `web/` folder is the same app as a web app that installs on the iPhone Home Screen (full screen, own icon, works offline, games saved on the phone). It is published to GitHub Pages by `.github/workflows/pages.yml` on every push to `main` that changes `web/`.
+
+To install: open the link in Safari, tap Share, then "Add to Home Screen". It also works on Android and computers.
+
+Scoring tests for the web app: `node --test web/scoring.test.mjs`. When you change any file in `web/`, bump `VERSION` in `web/sw.js` so installed copies update.
 
 ## Build
 
