@@ -10,16 +10,52 @@ package ro.belot.score
 /** Points in one hand's cards (162 card points, divided by 10). */
 const val HAND_POINTS = 16
 
-/** Combinations (declarations) and their value in game points. */
-enum class Combo(val value: Int, val ro: String, val en: String, val ru: String) {
-    TERTA(2, "Terță", "Tierce", "Терц"),
-    CINQUANTE(5, "50", "50", "50"),
-    SUTA(10, "100", "100", "100"),
-    BELOT(2, "Bella", "Bella", "Белла"),
-    CAREU(10, "Careu", "Four of a kind", "Каре"),
-    CAREU_9(15, "Careu de 9", "Four nines", "Каре девяток"),
-    CAREU_J(20, "Careu de valeți", "Four jacks", "Каре валетов"),
+/** Text in the three app languages. */
+data class Tr(val ro: String, val en: String, val ru: String) {
+    fun get(lang: String) = when (lang) { "en" -> en; "ru" -> ru; else -> ro }
 }
+
+/**
+ * Combinations (declarations), as listed on belot.md/reguli. [value] is in game points
+ * (the site's points divided by 10). Specials are only played with 4 players.
+ */
+enum class Combo(
+    val value: Int,
+    val title: Tr,
+    val description: Tr? = null,
+    /** For specials: what happens, shown instead of points. */
+    val effect: Tr? = null,
+) {
+    BELOT(2, Tr("Bella", "Bella", "Белла"), Tr("Q și K de coz", "Q and K of trumps", "Q и K козырей")),
+    TERTA(2, Tr("Tărț", "Tierce", "Терц"), Tr("3 cărți la rând", "3 in a row", "3 карты подряд")),
+    CINQUANTE(5, Tr("Jumate de sută", "Fifty", "Полсотни"), Tr("4 cărți la rând", "4 in a row", "4 карты подряд")),
+    SUTA(10, Tr("O sută", "Hundred", "Сотня"), Tr("5 cărți la rând", "5 in a row", "5 карт подряд")),
+    CAREU(
+        10, Tr("Patru de Q, K, 10 sau A", "Four Q, K, 10 or A", "Четыре Q, K, 10 или A"),
+        Tr("4 cărți de același fel", "4 of the same rank", "4 карты одного достоинства"),
+    ),
+    CAREU_9(15, Tr("Patru de 9", "Four 9s", "Четыре девятки")),
+    CAREU_J(20, Tr("Patru de J", "Four jacks", "Четыре валета")),
+    ALL_TRUMPS(
+        0, Tr("Combinația Belot", "Belot combination", "Комбинация Белот"),
+        Tr("toate cele 8 cărți sunt de coz", "all 8 cards are trumps", "все 8 карт козырные"),
+        Tr("câștig instant", "instant win", "мгновенная победа"),
+    ),
+    FOUR_8(
+        0, Tr("Patru de 8", "Four 8s", "Четыре восьмёрки"), null,
+        Tr("anulează combinațiile tuturor, în afară de Bella", "cancels everyone's combinations except Bella", "отменяет комбинации всех, кроме Беллы"),
+    ),
+    FOUR_7(
+        0, Tr("Patru de 7", "Four 7s", "Четыре семёрки"), null,
+        Tr("runda se anulează, cărțile se împart din nou", "the hand is cancelled and dealt again", "раздача отменяется, карты сдаются заново"),
+    );
+
+    val special: Boolean get() = effect != null
+}
+
+/** With Patru de 8 in a hand, every combination except Bella is cancelled. */
+fun countedCombos(combos: List<List<Combo>>): List<List<Combo>> =
+    if (combos.flatten().contains(Combo.FOUR_8)) combos.map { side -> side.filter { it == Combo.BELOT } } else combos
 
 data class Rules(
     val target: Int = 101,
@@ -47,7 +83,7 @@ data class Round(
 ) {
     /** What the hand was played out of: 16 plus every combination declared. Null for typed-in scores. */
     val outOf: Int?
-        get() = if (cards == null || manual != null) null else HAND_POINTS + combos.flatten().sumOf { it.value }
+        get() = if (cards == null || manual != null) null else HAND_POINTS + countedCombos(combos).flatten().sumOf { it.value }
 }
 
 fun penaltyHand(points: List<Int>) = Round(points = points, taker = null, manual = points, penalty = true)
@@ -61,7 +97,9 @@ fun handFrom(
     bolts: List<Int>? = null,
 ) = Round(
     bolts = bolts,
-    points = cards.indices.map { i -> cards[i] + (combos.getOrNull(i)?.sumOf { it.value } ?: 0) },
+    points = countedCombos(combos).let { counted ->
+        cards.indices.map { i -> cards[i] + (counted.getOrNull(i)?.sumOf { it.value } ?: 0) }
+    },
     taker = taker,
     manual = manual,
     cards = cards,
@@ -173,6 +211,18 @@ fun scoreGame(rounds: List<Round>, rules: Rules): List<RoundResult> {
 
 fun totals(results: List<RoundResult>, sides: Int): List<Int> =
     (0 until sides).map { i -> results.sumOf { it.points[i] } }
+
+/** The side that showed Combinația Belot wins the game at once (first time it happens). */
+fun instantWinner(rounds: List<Round>): Int? {
+    for (r in rounds) {
+        val side = r.combos.indexOfFirst { Combo.ALL_TRUMPS in it }
+        if (side >= 0 && r.manual == null) return side
+    }
+    return null
+}
+
+fun gameWinner(rounds: List<Round>, totals: List<Int>, target: Int): Int? =
+    instantWinner(rounds) ?: winner(totals, target)
 
 /** Winner: highest score at or above the target. Null if nobody reached it yet, or the leaders are level. */
 fun winner(totals: List<Int>, target: Int): Int? {
