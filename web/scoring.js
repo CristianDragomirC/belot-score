@@ -5,23 +5,45 @@ export const HAND_POINTS = 16;
 export const BOLTS_FOR_PENALTY = 3;
 export const BOLT_PENALTY = 10;
 
+// Combinations as listed on belot.md/reguli. value is in game points (the site's points divided by 10).
+// Specials (with an effect instead of points) are only played with 4 players.
+const T = (ro, en, ru) => ({ ro, en, ru });
 export const COMBOS = {
-  BELOT: { value: 2, ro: 'Bella', en: 'Bella', ru: 'Белла' },
-  TERTA: { value: 2, ro: 'Tărț', en: 'Tierce', ru: 'Терц' },
-  CINQUANTE: { value: 5, ro: 'Jumate de sută', en: 'Fifty', ru: 'Полсотни' },
-  SUTA: { value: 10, ro: 'O sută', en: 'Hundred', ru: 'Сотня' },
-  CAREU: { value: 10, ro: 'Patru de Q, K, 10 sau A', en: 'Four Q, K, 10 or A', ru: 'Четыре Q, K, 10 или A' },
-  CAREU_9: { value: 15, ro: 'Patru de 9', en: 'Four 9s', ru: 'Четыре девятки' },
-  CAREU_J: { value: 20, ro: 'Patru de J', en: 'Four jacks', ru: 'Четыре валета' },
+  BELOT: { value: 2, title: T('Bella', 'Bella', 'Белла'), desc: T('Q și K de coz', 'Q and K of trumps', 'Q и K козырей') },
+  TERTA: { value: 2, title: T('Tărț', 'Tierce', 'Терц'), desc: T('3 cărți la rând', '3 in a row', '3 карты подряд') },
+  CINQUANTE: { value: 5, title: T('Jumate de sută', 'Fifty', 'Полсотни'), desc: T('4 cărți la rând', '4 in a row', '4 карты подряд') },
+  SUTA: { value: 10, title: T('O sută', 'Hundred', 'Сотня'), desc: T('5 cărți la rând', '5 in a row', '5 карт подряд') },
+  CAREU: { value: 10, title: T('Patru de Q, K, 10 sau A', 'Four Q, K, 10 or A', 'Четыре Q, K, 10 или A'), desc: T('4 cărți de același fel', '4 of the same rank', '4 карты одного достоинства') },
+  CAREU_9: { value: 15, title: T('Patru de 9', 'Four 9s', 'Четыре девятки') },
+  CAREU_J: { value: 20, title: T('Patru de J', 'Four jacks', 'Четыре валета') },
+  ALL_TRUMPS: {
+    value: 0, title: T('Combinația Belot', 'Belot combination', 'Комбинация Белот'),
+    desc: T('toate cele 8 cărți sunt de coz', 'all 8 cards are trumps', 'все 8 карт козырные'),
+    effect: T('câștig instant', 'instant win', 'мгновенная победа'),
+  },
+  FOUR_8: {
+    value: 0, title: T('Patru de 8', 'Four 8s', 'Четыре восьмёрки'),
+    effect: T('anulează combinațiile tuturor, în afară de Bella', "cancels everyone's combinations except Bella", 'отменяет комбинации всех, кроме Беллы'),
+  },
+  FOUR_7: {
+    value: 0, title: T('Patru de 7', 'Four 7s', 'Четыре семёрки'),
+    effect: T('runda se anulează, cărțile se împart din nou', 'the hand is cancelled and dealt again', 'раздача отменяется, карты сдаются заново'),
+  },
 };
 export const COMBO_KEYS = Object.keys(COMBOS);
+
+/** With Patru de 8 in a hand, every combination except Bella is cancelled. */
+export function countedCombos(combos) {
+  const all = (combos || []).flat();
+  return all.includes('FOUR_8') ? combos.map((side) => (side || []).filter((c) => c === 'BELOT')) : (combos || []);
+}
 
 const comboSum = (list) => (list || []).reduce((s, c) => s + (COMBOS[c]?.value || 0), 0);
 
 /** What the hand was played out of: 16 plus every combination. Null for typed-in scores. */
 export function outOf(round) {
   if (!round.cards || round.manual) return null;
-  return HAND_POINTS + (round.combos || []).reduce((s, side) => s + comboSum(side), 0);
+  return HAND_POINTS + countedCombos(round.combos).reduce((s, side) => s + comboSum(side), 0);
 }
 
 export function penaltyHand(points) {
@@ -30,8 +52,9 @@ export function penaltyHand(points) {
 
 /** Builds a hand: each side's total is its card points plus its combinations. */
 export function handFrom(cards, combos, taker, manual = null, bolts = null) {
+  const counted = countedCombos(combos);
   return {
-    points: cards.map((c, i) => c + comboSum(combos[i])),
+    points: cards.map((c, i) => c + comboSum(counted[i])),
     taker, manual, cards, combos, bolts, penalty: false,
   };
 }
@@ -119,4 +142,18 @@ export function winner(tot, target) {
   if (max < target) return null;
   const leaders = tot.map((_, i) => i).filter((i) => tot[i] === max);
   return leaders.length === 1 ? leaders[0] : null;
+}
+
+/** The side that showed Combinația Belot wins the game at once (first time it happens). */
+export function instantWinner(rounds) {
+  for (const r of rounds) {
+    if (r.manual) continue;
+    const side = (r.combos || []).findIndex((c) => (c || []).includes('ALL_TRUMPS'));
+    if (side >= 0) return side;
+  }
+  return null;
+}
+
+export function gameWinner(rounds, tot, target) {
+  return instantWinner(rounds) ?? winner(tot, target);
 }

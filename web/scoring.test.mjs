@@ -1,7 +1,7 @@
 // Same cases as the Android ScoringTest.kt. Run: node --test web/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreGame, totals, winner, autoFillCards, handFrom, penaltyHand, outOf } from './scoring.js';
+import { scoreGame, totals, winner, autoFillCards, handFrom, penaltyHand, outOf, gameWinner } from './scoring.js';
 
 const rules = { target: 101, tieHangs: true };
 const R = (points, taker, extra = {}) => ({ points, taker, combos: [], ...extra });
@@ -60,4 +60,13 @@ test('third bolt costs 10', () => {
 test('manual bolt choice', () => {
   assert.deepEqual(one(R([5, 11], 0, { bolts: [1] })).bolts, { 1: 1 });
   assert.deepEqual(one(R([5, 11], 0, { bolts: [] })).bolts, {});
+});
+test('four 8s cancel all combinations except Bella', () => {
+  const r = handFrom([9, 7], [['SUTA', 'BELOT'], ['FOUR_8', 'TERTA']], 0);
+  assert.deepEqual(r.points, [11, 7]); assert.equal(outOf(r), 18);
+});
+test('Belot combination wins at once', () => {
+  const r = handFrom([16, 0], [['ALL_TRUMPS'], []], 0);
+  assert.equal(gameWinner([r], [16, 0], 101), 0);
+  assert.equal(gameWinner([R([16, 0], 0)], [16, 0], 101), null);
 });
