@@ -40,7 +40,15 @@ data class Round(
     val cards: List<Int>? = null,
     /** Combinations each side declared, kept for the history. */
     val combos: List<List<Combo>> = emptyList(),
-)
+    /** A penalty for a mistake (e.g. -10 and 0): written as typed, no rules, no 16 auto-fill. */
+    val penalty: Boolean = false,
+) {
+    /** What the hand was played out of: 16 plus every combination declared. Null for typed-in scores. */
+    val outOf: Int?
+        get() = if (cards == null || manual != null) null else HAND_POINTS + combos.flatten().sumOf { it.value }
+}
+
+fun penaltyHand(points: List<Int>) = Round(points = points, taker = null, manual = points, penalty = true)
 
 /** Builds a hand from card points and combinations: each side's total is cards + combinations. */
 fun handFrom(cards: List<Int>, combos: List<List<Combo>>, taker: Int?, manual: List<Int>? = null) = Round(

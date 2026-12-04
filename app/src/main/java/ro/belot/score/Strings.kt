@@ -64,6 +64,11 @@ interface Strings {
     val total: (Int) -> String
     val cardSum: (Int, Int) -> String
     val combo: (Combo) -> String
+    val penalty: String
+    val penaltyHelp: String
+    val tagPenalty: String
+    val outOfShort: (Int) -> String
+    val playedOutOf: (Int, Int) -> String
 }
 
 object Ro : Strings {
@@ -127,6 +132,11 @@ object Ro : Strings {
     override val total = { p: Int -> "Total: $p" }
     override val cardSum = { s: Int, t: Int -> "Puncte din cărți: $s / $t" }
     override val combo = { c: Combo -> c.ro }
+    override val penalty = "Greșeală"
+    override val penaltyHelp = "Scrie punctele exact cum sunt (poți pune minus cu ±). Nu se completează automat la 16 și nu se aplică reguli. Ex.: -10 și 0."
+    override val tagPenalty = "greșeală"
+    override val outOfShort = { p: Int -> "din $p" }
+    override val playedOutOf = { t: Int, c: Int -> if (c == 0) "Mâna se joacă din $t" else "Mâna se joacă din $t (16 + $c combinații)" }
 }
 
 object En : Strings {
@@ -190,6 +200,11 @@ object En : Strings {
     override val total = { p: Int -> "Total: $p" }
     override val cardSum = { s: Int, t: Int -> "Card points: $s / $t" }
     override val combo = { c: Combo -> c.en }
+    override val penalty = "Penalty"
+    override val penaltyHelp = "Type the points exactly as they are (use ± for minus). Nothing is auto-completed to 16 and no rules apply. E.g. -10 and 0."
+    override val tagPenalty = "penalty"
+    override val outOfShort = { p: Int -> "of $p" }
+    override val playedOutOf = { t: Int, c: Int -> if (c == 0) "This hand is played out of $t" else "This hand is played out of $t (16 + $c in combinations)" }
 }
 
 val LocalStrings = staticCompositionLocalOf<Strings> { Ro }

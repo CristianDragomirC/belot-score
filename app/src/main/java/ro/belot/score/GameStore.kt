@@ -51,6 +51,7 @@ class GameStore(context: Context) {
                     put("taker", r.taker ?: -1)
                     put("points", JSONArray(r.points))
                     r.cards?.let { put("cards", JSONArray(it)) }
+                    if (r.penalty) put("penalty", true)
                     put("combos", JSONArray().apply {
                         r.combos.forEach { side -> put(JSONArray(side.map { it.name })) }
                     })
@@ -74,6 +75,7 @@ class GameStore(context: Context) {
                 points = (0 until pa.length()).map { pa.getInt(it) },
                 taker = r.getInt("taker").takeIf { it >= 0 },
                 manual = r.optJSONArray("manual")?.let { m -> (0 until m.length()).map { m.getInt(it) } },
+                penalty = r.optBoolean("penalty", false),
                 cards = r.optJSONArray("cards")?.let { c -> (0 until c.length()).map { c.getInt(it) } },
                 combos = r.optJSONArray("combos")?.let { ca ->
                     (0 until ca.length()).map { j ->

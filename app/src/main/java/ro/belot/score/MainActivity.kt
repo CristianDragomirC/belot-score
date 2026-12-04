@@ -23,7 +23,7 @@ sealed interface Screen {
     data object Home : Screen
     data object NewGame : Screen
     data class Play(val gameId: Long) : Screen
-    data class EditRound(val gameId: Long, val index: Int?) : Screen
+    data class EditRound(val gameId: Long, val index: Int?, val penalty: Boolean = false) : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -98,6 +98,7 @@ fun App(store: GameStore) {
                     game = game,
                     onBack = { screen = Screen.Home },
                     onAddRound = { screen = Screen.EditRound(game.id, null) },
+                    onAddPenalty = { screen = Screen.EditRound(game.id, null, penalty = true) },
                     onEditRound = { screen = Screen.EditRound(game.id, it) },
                     onUndo = { replace(game.copy(rounds = game.rounds.dropLast(1))) },
                     onChangeTarget = { t -> replace(game.copy(rules = game.rules.copy(target = t))) },
@@ -121,6 +122,7 @@ fun App(store: GameStore) {
                     game = game,
                     existing = s.index?.let { game.rounds.getOrNull(it) },
                     roundNumber = (s.index ?: game.rounds.size) + 1,
+                    penalty = s.penalty || (s.index?.let { game.rounds.getOrNull(it)?.penalty } ?: false),
                     onCancel = back,
                     onSave = { round ->
                         val rounds = game.rounds.toMutableList()

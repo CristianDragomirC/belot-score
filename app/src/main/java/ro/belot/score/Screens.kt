@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -253,6 +254,7 @@ fun GameScreen(
     game: Game,
     onBack: () -> Unit,
     onAddRound: () -> Unit,
+    onAddPenalty: () -> Unit,
     onEditRound: (Int) -> Unit,
     onUndo: () -> Unit,
     onChangeTarget: (Int) -> Unit,
@@ -281,11 +283,19 @@ fun GameScreen(
         },
         floatingActionButton = {
             if (winner == null) {
-                ExtendedFloatingActionButton(
-                    onClick = onAddRound,
-                    icon = { Icon(Icons.Filled.Add, null) },
-                    text = { Text(str.newHand) },
-                )
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ExtendedFloatingActionButton(
+                        onClick = onAddPenalty,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        icon = { Icon(Icons.Filled.Warning, null) },
+                        text = { Text(str.penalty) },
+                    )
+                    ExtendedFloatingActionButton(
+                        onClick = onAddRound,
+                        icon = { Icon(Icons.Filled.Add, null) },
+                        text = { Text(str.newHand) },
+                    )
+                }
             }
         },
     ) { pad ->
@@ -349,7 +359,7 @@ fun GameScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("#", Modifier.width(32.dp), style = MaterialTheme.typography.labelLarge)
+                Text("#", Modifier.width(48.dp), style = MaterialTheme.typography.labelLarge)
                 game.names.forEach {
                     Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -370,11 +380,17 @@ fun GameScreen(
                         Modifier.fillMaxWidth().clickable { onEditRound(i) }.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("${i + 1}", Modifier.width(32.dp), style = MaterialTheme.typography.bodySmall)
+                        Column(Modifier.width(48.dp)) {
+                            Text("${i + 1}", style = MaterialTheme.typography.bodySmall)
+                            round.outOf?.let {
+                                Text(str.outOfShort(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                            }
+                        }
                         r.points.forEachIndexed { side, p ->
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("$p", fontSize = 18.sp, fontWeight = if (round.taker == side) FontWeight.Bold else FontWeight.Normal)
                                 val tag = when {
+                                    round.penalty -> if (p != 0) str.tagPenalty else null
                                     r.outcome == Outcome.MANUAL -> if (side == 0) str.tagManual else null
                                     round.taker != side -> null
                                     r.outcome == Outcome.MADE -> str.tagMade
@@ -382,7 +398,7 @@ fun GameScreen(
                                     r.outcome == Outcome.TIE -> str.tagTie
                                     else -> null
                                 }
-                                if (tag != null) Badge(tag, r.outcome == Outcome.INSIDE)
+                                if (tag != null) Badge(tag, r.outcome == Outcome.INSIDE || round.penalty)
                                 if (r.releasedTo == side) Badge(str.tagHanging(r.releasedHanging), false)
                                 val sideCombos = round.combos.getOrNull(side).orEmpty()
                                 if (sideCombos.isNotEmpty()) {
@@ -456,10 +472,15 @@ fun RoundScreen(
     game: Game,
     existing: Round?,
     roundNumber: Int,
+    penalty: Boolean,
     onCancel: () -> Unit,
     onSave: (Round) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
+    if (penalty) {
+        PenaltyScreen(game, existing, onCancel, onSave, onDelete)
+        return
+    }
     val str = LocalStrings.current
     val n = game.sides
     val initialCards = existing?.cards ?: existing?.points
@@ -580,6 +601,17 @@ fun RoundScreen(
                 str.cardSum(cardSum, HAND_POINTS) + if (okSum) " ✓" else "",
                 color = if (okSum) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             )
+            val comboSum = combos.sumOf { side -> side.sumOf { it.value } }
+            Card(
+                Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            ) {
+                Text(
+                    str.playedOutOf(HAND_POINTS + comboSum, comboSum),
+                    Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
 
             HorizontalDivider()
             Text(str.result, style = MaterialTheme.typography.titleMedium)
@@ -644,4 +676,64 @@ internal fun flipSign(v: String): String = if (v.startsWith("-")) v.removePrefix
 @Composable
 private fun SignButton(onClick: () -> Unit) {
     TextButton(onClick = onClick) { Text("±", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+}
+
+/** A penalty for a mistake: each side's points typed as-is (can be minus), no 16 auto-fill, no rules. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PenaltyScreen(
+    game: Game,
+    existing: Round?,
+    onCancel: () -> Unit,
+    onSave: (Round) -> Unit,
+    onDelete: (() -> Unit)?,
+) {
+    val str = LocalStrings.current
+    val values = remember {
+        mutableStateListOf(*List(game.sides) { existing?.points?.getOrNull(it)?.takeIf { p -> p != 0 }?.toString() ?: "" }.toTypedArray())
+    }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(str.penalty) },
+                navigationIcon = { IconButton(onClick = onCancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, str.back) } },
+                actions = {
+                    if (onDelete != null) IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, str.deleteHand) }
+                },
+            )
+        },
+    ) { pad ->
+        Column(
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(str.penaltyHelp)
+            game.names.forEachIndexed { i, name ->
+                OutlinedTextField(
+                    value = values[i],
+                    onValueChange = { v -> values[i] = signedInput(v, 4) },
+                    label = { Text(name) },
+                    placeholder = { Text("0") },
+                    trailingIcon = { SignButton { values[i] = flipSign(values[i]) } },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.headlineSmall,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(-10, -20).forEach { v ->
+                    OutlinedButton(onClick = {
+                        // Quick fill: first empty side gets the penalty.
+                        val i = values.indexOfFirst { it.isEmpty() }.takeIf { it >= 0 } ?: 0
+                        values[i] = v.toString()
+                    }) { Text("$v") }
+                }
+            }
+            Button(
+                onClick = { onSave(penaltyHand(values.map { it.toIntOrNull() ?: 0 })) },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text(str.save, fontSize = 18.sp) }
+        }
+    }
 }

@@ -101,4 +101,19 @@ class ScoringTest {
         // Taker has 13 vs 17: inside, all 30 go to the other team.
         assertEquals(listOf(0, 30), scoreGame(listOf(r), rules).single().points)
     }
+
+    @Test
+    fun penalty_writtenAsTyped() {
+        val res = scoreGame(listOf(Round(listOf(8, 8), taker = 0), penaltyHand(listOf(-10, 0))), rules)
+        assertEquals(listOf(-10, 0), res[1].points)
+        // A penalty doesn't release held (tie) points.
+        assertEquals(8, res[1].hangingAfter)
+    }
+
+    @Test
+    fun outOf_is16PlusAllCombinations() {
+        val r = handFrom(listOf(9, 7), listOf(listOf(Combo.TERTA), listOf(Combo.CINQUANTE)), taker = 0)
+        assertEquals(23, r.outOf)
+        assertNull(penaltyHand(listOf(-10, 0)).outOf)
+    }
 }
