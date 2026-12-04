@@ -69,6 +69,9 @@ interface Strings {
     val tagPenalty: String
     val outOfShort: (Int) -> String
     val playedOutOf: (Int, Int) -> String
+    val bolt: String
+    val boltHelp: String
+    val boltInfo: (String, Int) -> String
 }
 
 object Ro : Strings {
@@ -137,6 +140,9 @@ object Ro : Strings {
     override val tagPenalty = "greșeală"
     override val outOfShort = { p: Int -> "din $p" }
     override val playedOutOf = { t: Int, c: Int -> if (c == 0) "Mâna se joacă din $t" else "Mâna se joacă din $t (16 + $c combinații)" }
+    override val bolt = "Bolt"
+    override val boltHelp = "Cine a luat și e căzut primește bolt automat. Apasă pe un nume ca să dai sau să scoți boltul. La al 3-lea bolt: -10."
+    override val boltInfo = { n: String, b: Int -> if (b >= 3) "$n: B$b → -10 puncte, boltul o ia de la capăt" else "$n: B$b" }
 }
 
 object En : Strings {
@@ -205,6 +211,9 @@ object En : Strings {
     override val tagPenalty = "penalty"
     override val outOfShort = { p: Int -> "of $p" }
     override val playedOutOf = { t: Int, c: Int -> if (c == 0) "This hand is played out of $t" else "This hand is played out of $t (16 + $c in combinations)" }
+    override val bolt = "Bolt"
+    override val boltHelp = "A taker who falls inside gets a bolt automatically. Tap a name to give or remove a bolt. On the 3rd bolt: -10."
+    override val boltInfo = { n: String, b: Int -> if (b >= 3) "$n: B$b → -10 points, bolts start over" else "$n: B$b" }
 }
 
 val LocalStrings = staticCompositionLocalOf<Strings> { Ro }

@@ -116,4 +116,25 @@ class ScoringTest {
         assertEquals(23, r.outOf)
         assertNull(penaltyHand(listOf(-10, 0)).outOf)
     }
+
+    @Test
+    fun bolts_thirdBoltCostsTenAndResets() {
+        val inside = Round(listOf(5, 11), taker = 0)
+        val res = scoreGame(listOf(inside, inside, Round(listOf(10, 6), taker = 0), inside, inside), rules)
+        assertEquals(mapOf(0 to 1), res[0].bolts)
+        assertEquals(mapOf(0 to 2), res[1].bolts)
+        assertEquals(emptyMap<Int, Int>(), res[2].bolts)
+        assertEquals(mapOf(0 to 3), res[3].bolts)
+        assertEquals(listOf(-10, 16), res[3].points)
+        assertEquals(listOf(0, 0), res[3].boltCounts)
+        assertEquals(listOf(1, 0), res[4].boltCounts)
+    }
+
+    @Test
+    fun bolts_manualChoiceOverridesAutomatic() {
+        val r = scoreGame(listOf(Round(listOf(5, 11), taker = 0, bolts = listOf(1))), rules).single()
+        assertEquals(mapOf(1 to 1), r.bolts)
+        val none = scoreGame(listOf(Round(listOf(5, 11), taker = 0, bolts = emptyList())), rules).single()
+        assertEquals(emptyMap<Int, Int>(), none.bolts)
+    }
 }

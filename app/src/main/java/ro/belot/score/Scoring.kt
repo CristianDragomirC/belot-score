@@ -42,6 +42,8 @@ data class Round(
     val combos: List<List<Combo>> = emptyList(),
     /** A penalty for a mistake (e.g. -10 and 0): written as typed, no rules, no 16 auto-fill. */
     val penalty: Boolean = false,
+    /** Sides given a bolt this hand. Null = automatic (the taker gets one when they fall inside). */
+    val bolts: List<Int>? = null,
 ) {
     /** What the hand was played out of: 16 plus every combination declared. Null for typed-in scores. */
     val outOf: Int?
@@ -51,7 +53,14 @@ data class Round(
 fun penaltyHand(points: List<Int>) = Round(points = points, taker = null, manual = points, penalty = true)
 
 /** Builds a hand from card points and combinations: each side's total is cards + combinations. */
-fun handFrom(cards: List<Int>, combos: List<List<Combo>>, taker: Int?, manual: List<Int>? = null) = Round(
+fun handFrom(
+    cards: List<Int>,
+    combos: List<List<Combo>>,
+    taker: Int?,
+    manual: List<Int>? = null,
+    bolts: List<Int>? = null,
+) = Round(
+    bolts = bolts,
     points = cards.indices.map { i -> cards[i] + (combos.getOrNull(i)?.sumOf { it.value } ?: 0) },
     taker = taker,
     manual = manual,
@@ -81,7 +90,18 @@ data class RoundResult(
     val releasedTo: Int? = null,
     /** Side that received the taker's points when the taker fell inside. */
     val insideTo: List<Int> = emptyList(),
+    /** Bolts given this hand: side -> its bolt number (1, 2 or 3; on 3 the side loses 10 and starts over). */
+    val bolts: Map<Int, Int> = emptyMap(),
+    /** Each side's bolt count after this hand (0, 1 or 2). */
+    val boltCounts: List<Int> = emptyList(),
 )
+
+const val BOLTS_FOR_PENALTY = 3
+const val BOLT_PENALTY = 10
+
+/** Which sides get a bolt in this hand: the explicit choice, or the taker when they fell inside. */
+fun boltSides(round: Round, outcome: Outcome): List<Int> =
+    round.bolts ?: if (outcome == Outcome.INSIDE && round.taker != null) listOf(round.taker) else emptyList()
 
 data class HandScore(val outcome: Outcome, val points: List<Int>, val insideTo: List<Int> = emptyList())
 
@@ -121,6 +141,7 @@ fun scoreHand(round: Round, rules: Rules): HandScore {
 /** Scores all hands in order, applying held (tie) points. */
 fun scoreGame(rounds: List<Round>, rules: Rules): List<RoundResult> {
     var hanging = 0
+    val boltCount = MutableList(rounds.firstOrNull()?.points?.size ?: 0) { 0 }
     return rounds.map { round ->
         val hand = scoreHand(round, rules)
         val pts = hand.points.toMutableList()
@@ -137,7 +158,16 @@ fun scoreGame(rounds: List<Round>, rules: Rules): List<RoundResult> {
             }
         }
         if (hand.outcome == Outcome.TIE) hanging += round.points[round.taker!!]
-        RoundResult(hand.outcome, pts, hanging, released, releasedTo, hand.insideTo)
+        val bolts = mutableMapOf<Int, Int>()
+        boltSides(round, hand.outcome).filter { it in boltCount.indices }.forEach { side ->
+            boltCount[side] += 1
+            bolts[side] = boltCount[side]
+            if (boltCount[side] >= BOLTS_FOR_PENALTY) {
+                pts[side] -= BOLT_PENALTY
+                boltCount[side] = 0
+            }
+        }
+        RoundResult(hand.outcome, pts, hanging, released, releasedTo, hand.insideTo, bolts, boltCount.toList())
     }
 }
 

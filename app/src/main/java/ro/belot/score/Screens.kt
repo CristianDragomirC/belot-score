@@ -334,6 +334,8 @@ fun GameScreen(
                         Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                             Text("${totals[i]}", fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                            val b = results.lastOrNull()?.boltCounts?.getOrNull(i) ?: 0
+                            if (b > 0) Badge("B$b", true)
                             LinearProgressIndicator(
                                 progress = { (totals[i].toFloat() / game.rules.target).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -420,6 +422,9 @@ fun GameScreen(
                                 }
                                 if (tag != null) Badge(tag, r.outcome == Outcome.INSIDE || round.penalty)
                                 if (r.releasedTo == side) Badge(str.tagHanging(r.releasedHanging), false)
+                                r.bolts[side]?.let { b ->
+                                    Badge(if (b >= BOLTS_FOR_PENALTY) "B$b  -$BOLT_PENALTY" else "B$b", true)
+                                }
                                 val sideCombos = round.combos.getOrNull(side).orEmpty()
                                 if (sideCombos.isNotEmpty()) {
                                     Text(
@@ -527,6 +532,8 @@ fun RoundScreen(
     }
     var taker by remember { mutableStateOf(existing?.taker) }
     var manualOn by remember { mutableStateOf(existing?.manual != null) }
+    // Null = automatic bolt (taker who falls inside); otherwise the sides chosen by hand.
+    var boltChoice by remember { mutableStateOf(existing?.bolts) }
     val manual = remember {
         mutableStateListOf(*(existing?.manual ?: List(n) { 0 }).map { it.toString() }.toTypedArray())
     }
@@ -536,6 +543,7 @@ fun RoundScreen(
         combos = combos.map { it.toList() },
         taker = taker,
         manual = if (manualOn) manual.map { it.toIntOrNull() ?: 0 } else null,
+        bolts = boltChoice,
     )
     val cardSum = typed.sumOf { it.toIntOrNull() ?: 0 }
     // Score the game up to and including this hand, so held (tie) points show correctly.
@@ -633,6 +641,27 @@ fun RoundScreen(
                 )
             }
 
+            HorizontalDivider()
+            Text(str.bolt, style = MaterialTheme.typography.titleMedium)
+            val effectiveBolts = boltSides(round, preview.outcome)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                game.names.forEachIndexed { i, name ->
+                    FilterChip(
+                        selected = i in effectiveBolts,
+                        onClick = {
+                            boltChoice = if (i in effectiveBolts) effectiveBolts - i else effectiveBolts + i
+                        },
+                        label = { Text(name) },
+                    )
+                }
+            }
+            Text(str.boltHelp, style = MaterialTheme.typography.bodySmall)
+            preview.bolts.forEach { (side, b) ->
+                Text(
+                    str.boltInfo(game.names[side], b),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             HorizontalDivider()
             Text(str.result, style = MaterialTheme.typography.titleMedium)
             if (!manualOn) {
