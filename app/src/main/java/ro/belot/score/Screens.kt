@@ -1,6 +1,17 @@
 package ro.belot.score
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +92,10 @@ fun HomeScreen(
 ) {
     val str = LocalStrings.current
     var toDelete by remember { mutableStateOf<Game?>(null) }
+    val homeList = rememberLazyListState()
+    val homeFab = rememberFabVisibility(homeList)
     Scaffold(
+        modifier = Modifier.nestedScroll(homeFab.connection),
         topBar = {
             TopAppBar(
                 title = { Text(str.appTitle) },
@@ -94,11 +108,13 @@ fun HomeScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onNewGame,
-                icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text(str.newGame) },
-            )
+            HidingFab(homeFab.visible) {
+                ExtendedFloatingActionButton(
+                    onClick = onNewGame,
+                    icon = { Icon(Icons.Filled.Add, null) },
+                    text = { Text(str.newGame) },
+                )
+            }
         },
     ) { pad ->
         if (games.isEmpty()) {
@@ -113,6 +129,7 @@ fun HomeScreen(
             val fmt = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale(language)) }
             LazyColumn(
                 Modifier.fillMaxSize().padding(pad),
+                state = homeList,
                 contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -267,8 +284,11 @@ fun GameScreen(
     val hanging = results.lastOrNull()?.hangingAfter ?: 0
     var confirmUndo by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf(false) }
+    val handList = rememberLazyListState()
+    val gameFab = rememberFabVisibility(handList)
 
     Scaffold(
+        modifier = Modifier.nestedScroll(gameFab.connection),
         topBar = {
             TopAppBar(
                 title = { Text(str.gameTo(game.rules.target)) },
@@ -282,7 +302,7 @@ fun GameScreen(
             )
         },
         floatingActionButton = {
-            if (winner == null) {
+            HidingFab(winner == null && gameFab.visible) {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ExtendedFloatingActionButton(
                         onClick = onAddPenalty,
@@ -373,7 +393,7 @@ fun GameScreen(
                     textAlign = TextAlign.Center,
                 )
             }
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
+            LazyColumn(Modifier.weight(1f), state = handList, contentPadding = PaddingValues(bottom = 170.dp)) {
                 itemsIndexed(game.rounds) { i, round ->
                     val r = results[i]
                     Row(
@@ -736,4 +756,29 @@ private fun PenaltyScreen(
             ) { Text(str.save, fontSize = 18.sp) }
         }
     }
+}
+
+/** Hides the floating buttons while scrolling down; shows them on scrolling up or at the end of the list. */
+class FabVisibility(private val list: LazyListState) {
+    private var scrolledDown by mutableStateOf(false)
+    val visible: Boolean get() = !scrolledDown || !list.canScrollForward
+    val connection = object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (available.y < -1f) scrolledDown = true
+            else if (available.y > 1f) scrolledDown = false
+            return Offset.Zero
+        }
+    }
+}
+
+@Composable
+fun rememberFabVisibility(list: LazyListState) = remember(list) { FabVisibility(list) }
+
+@Composable
+private fun HidingFab(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically { it } + fadeIn(),
+        exit = slideOutVertically { it } + fadeOut(),
+    ) { content() }
 }
