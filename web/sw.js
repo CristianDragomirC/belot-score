@@ -1,5 +1,5 @@
 // Keeps the app working offline. Bump VERSION when any file changes so phones pick up the update.
-const VERSION = 'belot-v2';
+const VERSION = 'belot-v3';
 const FILES = [
   './', './index.html', './style.css', './app.js', './scoring.js', './strings.js',
   './manifest.webmanifest', './icon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png',

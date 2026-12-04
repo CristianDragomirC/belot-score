@@ -382,6 +382,22 @@ function Play({ id }) {
   );
 }
 
+// Example cards for each combination, as in the rules: rank over suit, red for hearts and diamonds.
+const SUITS4 = ['♠', '♥', '♦', '♣'];
+const COMBO_CARDS = {
+  TERTA: ['7', '8', '9'].map((r) => [r, '♥']),
+  CINQUANTE: ['7', '8', '9', '10'].map((r) => [r, '♠']),
+  SUTA: ['10', 'J', 'Q', 'K', 'A'].map((r) => [r, '♦']),
+  BELOT: [['Q', '♥'], ['K', '♥']],
+  CAREU: SUITS4.map((s) => ['A', s]),
+  CAREU_9: SUITS4.map((s) => ['9', s]),
+  CAREU_J: SUITS4.map((s) => ['J', s]),
+};
+function comboCards(c, small) {
+  return h('span', { class: 'mini-cards' + (small ? ' small' : ''), 'aria-hidden': 'true' },
+    COMBO_CARDS[c].map(([r, s]) => h('span', { class: 'mini-card' + (s === '♥' || s === '♦' ? ' red' : '') }, h('b', {}, r), h('i', {}, s))));
+}
+
 function badge(text, error) {
   return h('span', { class: 'badge' + (error ? ' err' : '') }, text);
 }
@@ -437,7 +453,8 @@ function HandEntry({ id, index }) {
     const chosen = h('div', { class: 'chip-row chosen' });
     const removeHint = h('div', { class: 'hint-small' }, S.tapToRemove);
     const comboBtns = h('div', { class: 'combo-grid' }, COMBO_KEYS.map((c) =>
-      h('button', { class: 'combo-btn', onclick: () => { combos[i].push(c); refresh(); } }, `+ ${S.combo(c)} `, h('span', { class: 'cv' }, `(${COMBOS[c].value})`))));
+      h('button', { class: 'combo-btn', onclick: () => { combos[i].push(c); refresh(); } },
+        comboCards(c), h('span', { class: 'cn' }, S.combo(c)), h('span', { class: 'cv' }, `+${COMBOS[c].value}`))));
     const card = h('div', { class: 'card side-card' },
       h('div', { class: 'side-head' }, titleEl, totalEl),
       field,
@@ -460,7 +477,7 @@ function HandEntry({ id, index }) {
       sc.totalEl.textContent = S.total(round.points[i]);
       sc.card.classList.toggle('is-taker', taker === i);
       sc.chosen.innerHTML = '';
-      combos[i].forEach((c, k) => sc.chosen.append(h('button', { class: 'chip on removable', onclick: () => { combos[i].splice(k, 1); refresh(); } }, `${S.combo(c)} ${COMBOS[c].value} ✕`)));
+      combos[i].forEach((c, k) => sc.chosen.append(h('button', { class: 'chip on removable', onclick: () => { combos[i].splice(k, 1); refresh(); } }, comboCards(c, true), ` ${S.combo(c)} ${COMBOS[c].value} ✕`)));
       sc.removeHint.hidden = combos[i].length === 0;
     });
 
