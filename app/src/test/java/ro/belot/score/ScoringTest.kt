@@ -79,4 +79,19 @@ class ScoringTest {
         assertEquals(1, winner(listOf(105, 110, 20), 101))
         assertNull(winner(listOf(105, 105), 101))
     }
+
+    @Test
+    fun autoFill_twoTeams_restOf16() {
+        assertEquals(listOf(10, 6), autoFillCards(listOf(10, null)))
+        assertEquals(listOf(5, 4, 7), autoFillCards(listOf(5, 4, null)))
+        assertNull(autoFillCards(listOf(5, null, null)))
+    }
+
+    @Test
+    fun handFrom_addsCombinationsToCards() {
+        val r = handFrom(listOf(9, 7), listOf(listOf(Combo.TERTA, Combo.BELOT), listOf(Combo.SUTA)), taker = 0)
+        assertEquals(listOf(13, 17), r.points)
+        // Taker has 13 vs 17: inside, all 30 go to the other team.
+        assertEquals(listOf(0, 30), scoreGame(listOf(r), rules).single().points)
+    }
 }

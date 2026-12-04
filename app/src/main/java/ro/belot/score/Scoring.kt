@@ -7,6 +7,20 @@ package ro.belot.score
  * For each hand the players type each side's total for that hand (cards + declarations + belot).
  */
 
+/** Points in one hand's cards (162 card points, divided by 10). */
+const val HAND_POINTS = 16
+
+/** Combinations (declarations) and their value in game points. */
+enum class Combo(val value: Int, val ro: String, val en: String) {
+    TERTA(2, "Terță", "Tierce"),
+    CINQUANTE(5, "50", "50"),
+    SUTA(10, "100", "100"),
+    BELOT(2, "Belot", "Belot"),
+    CAREU(10, "Careu", "Four of a kind"),
+    CAREU_9(15, "Careu de 9", "Four nines"),
+    CAREU_J(20, "Careu de valeți", "Four jacks"),
+}
+
 data class Rules(
     val target: Int = 101,
     /** On a tie, the taker's points are held and go to the winner of the next hand. */
@@ -22,7 +36,31 @@ data class Round(
     val taker: Int?,
     /** If set, these scores are written as-is, with no rules applied. */
     val manual: List<Int>? = null,
+    /** Card points each side took (they add up to 16), kept for the history. */
+    val cards: List<Int>? = null,
+    /** Combinations each side declared, kept for the history. */
+    val combos: List<List<Combo>> = emptyList(),
 )
+
+/** Builds a hand from card points and combinations: each side's total is cards + combinations. */
+fun handFrom(cards: List<Int>, combos: List<List<Combo>>, taker: Int?, manual: List<Int>? = null) = Round(
+    points = cards.indices.map { i -> cards[i] + (combos.getOrNull(i)?.sumOf { it.value } ?: 0) },
+    taker = taker,
+    manual = manual,
+    cards = cards,
+    combos = combos,
+)
+
+/**
+ * Fills in the one side the user hasn't typed so the cards add up to 16.
+ * Returns null when there isn't exactly one side left to fill.
+ */
+fun autoFillCards(typed: List<Int?>, total: Int = HAND_POINTS): List<Int>? {
+    val missing = typed.indices.filter { typed[it] == null }
+    if (missing.size != 1) return null
+    val rest = (total - typed.filterNotNull().sum()).coerceAtLeast(0)
+    return typed.map { it ?: rest }
+}
 
 data class RoundResult(
     val outcome: Outcome,

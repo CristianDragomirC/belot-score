@@ -58,6 +58,12 @@ interface Strings {
     val saveHand: String
     val language: String
     val and: String
+    val cardPoints: String
+    val combinations: String
+    val tapToRemove: String
+    val total: (Int) -> String
+    val cardSum: (Int, Int) -> String
+    val combo: (Combo) -> String
 }
 
 object Ro : Strings {
@@ -115,6 +121,12 @@ object Ro : Strings {
     override val saveHand = "Salvează mâna"
     override val language = "Limba"
     override val and = " și "
+    override val cardPoints = "Puncte din cărți"
+    override val combinations = "Combinații"
+    override val tapToRemove = "Apasă pe o combinație ca s-o ștergi"
+    override val total = { p: Int -> "Total: $p" }
+    override val cardSum = { s: Int, t: Int -> "Puncte din cărți: $s / $t" }
+    override val combo = { c: Combo -> c.ro }
 }
 
 object En : Strings {
@@ -172,6 +184,12 @@ object En : Strings {
     override val saveHand = "Save hand"
     override val language = "Language"
     override val and = " and "
+    override val cardPoints = "Card points"
+    override val combinations = "Combinations"
+    override val tapToRemove = "Tap a combination to remove it"
+    override val total = { p: Int -> "Total: $p" }
+    override val cardSum = { s: Int, t: Int -> "Card points: $s / $t" }
+    override val combo = { c: Combo -> c.en }
 }
 
 val LocalStrings = staticCompositionLocalOf<Strings> { Ro }

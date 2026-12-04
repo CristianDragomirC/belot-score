@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -35,6 +38,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -380,6 +384,15 @@ fun GameScreen(
                                 }
                                 if (tag != null) Badge(tag, r.outcome == Outcome.INSIDE)
                                 if (r.releasedTo == side) Badge(str.tagHanging(r.releasedHanging), false)
+                                val sideCombos = round.combos.getOrNull(side).orEmpty()
+                                if (sideCombos.isNotEmpty()) {
+                                    Text(
+                                        sideCombos.joinToString(", ") { str.combo(it) },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
                             }
                         }
                     }
@@ -437,7 +450,7 @@ private fun Badge(text: String, error: Boolean) {
 
 // ---------------------------------------------------------------- Hand entry
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RoundScreen(
     game: Game,
@@ -449,8 +462,27 @@ fun RoundScreen(
 ) {
     val str = LocalStrings.current
     val n = game.sides
+    val initialCards = existing?.cards ?: existing?.points
     val typed = remember {
-        mutableStateListOf(*List(n) { existing?.points?.getOrNull(it)?.toString() ?: "" }.toTypedArray())
+        mutableStateListOf(*List(n) { initialCards?.getOrNull(it)?.toString() ?: "" }.toTypedArray())
+    }
+    // Sides whose card points the user typed; the one left over is filled in to make 16.
+    val touched = remember { mutableStateListOf(*List(n) { existing != null }.toTypedArray()) }
+    val combos = remember {
+        List(n) { i -> mutableStateListOf(*(existing?.combos?.getOrNull(i) ?: emptyList()).toTypedArray()) }
+    }
+
+    fun onCardsTyped(i: Int, v: String) {
+        typed[i] = v.filter { it.isDigit() }.take(3)
+        if (n == 2) {
+            // Two teams: whatever is typed for one, the other gets the rest of 16.
+            touched[i] = true
+            touched[1 - i] = false
+        } else {
+            touched[i] = typed[i].isNotEmpty()
+        }
+        val filled = autoFillCards(typed.indices.map { if (touched[it]) typed[it].toIntOrNull() ?: 0 else null })
+        filled?.forEachIndexed { j, c -> if (!touched[j]) typed[j] = c.toString() }
     }
     var taker by remember { mutableStateOf(existing?.taker) }
     var manualOn by remember { mutableStateOf(existing?.manual != null) }
@@ -458,11 +490,13 @@ fun RoundScreen(
         mutableStateListOf(*(existing?.manual ?: List(n) { 0 }).map { it.toString() }.toTypedArray())
     }
 
-    val round = Round(
-        points = typed.map { it.toIntOrNull() ?: 0 },
+    val round = handFrom(
+        cards = typed.map { it.toIntOrNull() ?: 0 },
+        combos = combos.map { it.toList() },
         taker = taker,
         manual = if (manualOn) manual.map { it.toIntOrNull() ?: 0 } else null,
     )
+    val cardSum = typed.sumOf { it.toIntOrNull() ?: 0 }
     // Score the game up to and including this hand, so held (tie) points show correctly.
     val idx = existing?.let { e -> game.rounds.indexOfFirst { it === e } } ?: -1
     val upTo = if (idx >= 0) game.rounds.take(idx) + round else game.rounds + round
@@ -491,18 +525,60 @@ fun RoundScreen(
                 FilterChip(selected = taker == null, onClick = { taker = null }, label = { Text(str.nobody) })
             }
 
-            Text(str.handTotal, style = MaterialTheme.typography.titleMedium)
             game.names.forEachIndexed { i, name ->
-                OutlinedTextField(
-                    value = typed[i],
-                    onValueChange = { v -> typed[i] = v.filter { it.isDigit() }.take(4) },
-                    label = { Text(name + if (taker == i) " ★" else "") },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.headlineSmall,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                name + if (taker == i) " ★" else "",
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(str.total(round.points[i]), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedTextField(
+                            value = typed[i],
+                            onValueChange = { v -> onCardsTyped(i, v) },
+                            label = { Text(str.cardPoints) },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.headlineSmall,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(str.combinations, style = MaterialTheme.typography.labelLarge)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Combo.entries.forEach { c ->
+                                OutlinedButton(
+                                    onClick = { combos[i].add(c) },
+                                    contentPadding = PaddingValues(horizontal = 10.dp),
+                                ) { Text("+ ${str.combo(c)} (${c.value})", fontSize = 13.sp) }
+                            }
+                        }
+                        if (combos[i].isNotEmpty()) {
+                            Text(str.tapToRemove, style = MaterialTheme.typography.bodySmall)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                combos[i].forEachIndexed { k, c ->
+                                    InputChip(
+                                        selected = true,
+                                        onClick = { combos[i].removeAt(k) },
+                                        label = { Text("${str.combo(c)} ${c.value}") },
+                                        trailingIcon = { Icon(Icons.Filled.Close, str.delete, Modifier.size(16.dp)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
+            val okSum = cardSum == HAND_POINTS
+            Text(
+                str.cardSum(cardSum, HAND_POINTS) + if (okSum) " ✓" else "",
+                color = if (okSum) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            )
 
             HorizontalDivider()
             Text(str.result, style = MaterialTheme.typography.titleMedium)
