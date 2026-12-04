@@ -64,7 +64,7 @@ fun App(store: GameStore) {
 
     fun replace(game: Game) = update(games.map { if (it.id == game.id) game else it })
 
-    CompositionLocalProvider(LocalStrings provides if (lang == "en") En else Ro) {
+    CompositionLocalProvider(LocalStrings provides when (lang) { "en" -> En; "ru" -> Ru; else -> Ro }) {
     when (val s = screen) {
         Screen.Home -> HomeScreen(
             games = games,

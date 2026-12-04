@@ -11,14 +11,14 @@ package ro.belot.score
 const val HAND_POINTS = 16
 
 /** Combinations (declarations) and their value in game points. */
-enum class Combo(val value: Int, val ro: String, val en: String) {
-    TERTA(2, "Terță", "Tierce"),
-    CINQUANTE(5, "50", "50"),
-    SUTA(10, "100", "100"),
-    BELOT(2, "Bella", "Bella"),
-    CAREU(10, "Careu", "Four of a kind"),
-    CAREU_9(15, "Careu de 9", "Four nines"),
-    CAREU_J(20, "Careu de valeți", "Four jacks"),
+enum class Combo(val value: Int, val ro: String, val en: String, val ru: String) {
+    TERTA(2, "Terță", "Tierce", "Терц"),
+    CINQUANTE(5, "50", "50", "50"),
+    SUTA(10, "100", "100", "100"),
+    BELOT(2, "Bella", "Bella", "Белла"),
+    CAREU(10, "Careu", "Four of a kind", "Каре"),
+    CAREU_9(15, "Careu de 9", "Four nines", "Каре девяток"),
+    CAREU_J(20, "Careu de valeți", "Four jacks", "Каре валетов"),
 }
 
 data class Rules(

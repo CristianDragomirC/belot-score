@@ -103,6 +103,8 @@ fun HomeScreen(
                     FilterChip(selected = language == "ro", onClick = { onLanguage("ro") }, label = { Text("RO") })
                     Spacer(Modifier.width(6.dp))
                     FilterChip(selected = language == "en", onClick = { onLanguage("en") }, label = { Text("EN") })
+                    Spacer(Modifier.width(6.dp))
+                    FilterChip(selected = language == "ru", onClick = { onLanguage("ru") }, label = { Text("RU") })
                     Spacer(Modifier.width(8.dp))
                 },
             )

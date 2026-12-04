@@ -216,4 +216,75 @@ object En : Strings {
     override val boltInfo = { n: String, b: Int -> if (b >= 3) "$n: B$b → -10 points, bolts start over" else "$n: B$b" }
 }
 
+object Ru : Strings {
+    override val appTitle = "Белот – Счёт"
+    override val newGame = "Новая игра"
+    override val noGames = "Игр пока нет.\nНажмите «Новая игра», чтобы начать."
+    override val winnerIs = { n: String -> "Победитель: $n" }
+    override val inProgress = "Идёт игра"
+    override val toTarget = { t: Int -> "до $t" }
+    override val deleteGameQ = "Удалить игру?"
+    override val delete = "Удалить"
+    override val cancel = "Отмена"
+    override val back = "Назад"
+    override val yes = "Да"
+    override val no = "Нет"
+    override val save = "Сохранить"
+    override val howManyPlayers = "Сколько игроков?"
+    override val threePlayers = "3 игрока"
+    override val fourPlayers = "4 игрока (2 команды)"
+    override val playerNames = "Имена игроков"
+    override val teamNames = "Названия команд"
+    override val player = { i: Int -> "Игрок $i" }
+    override val team = { i: Int -> "Команда $i" }
+    override val defaultTeams = listOf("Мы", "Вы")
+    override val playTo = "Играем до"
+    override val rules = "Правила"
+    override val tieHangsRule = "При равенстве очки взявшего «висят» и достаются победителю следующей раздачи"
+    override val startGame = "Начать игру"
+    override val gameTo = { t: Int -> "Игра до $t" }
+    override val target = "Цель"
+    override val undoLastQ = "Отменить последнюю раздачу?"
+    override val newHand = "Новая раздача"
+    override val left = { n: Int -> "осталось $n" }
+    override val won = { n: String -> "🏆 Победил(а) $n!" }
+    override val rematch = "Реванш (те же игроки)"
+    override val levelAboveTarget = "Равенство выше цели – сыграйте ещё одну раздачу."
+    override val hangingInfo = { p: Int -> "Висящие очки (равенство): $p – их получит победитель следующей раздачи." }
+    override val emptyHands = "Нажимайте «Новая раздача» после каждой сыгранной раздачи."
+    override val tagManual = "вручную"
+    override val tagMade = "взял ✓"
+    override val tagInside = "внутри ✗"
+    override val tagTie = "равенство"
+    override val tagHanging = { p: Int -> "+$p висящих" }
+    override val hand = { i: Int -> "Раздача $i" }
+    override val deleteHand = "Удалить раздачу"
+    override val whoTook = "Кто взял (выбрал козырь)?"
+    override val nobody = "Никто"
+    override val handTotal = "Очки за раздачу"
+    override val result = "Результат"
+    override val resNoTaker = "Не выбрано, кто взял – очки записываются как есть."
+    override val resMade = { n: String -> "$n выполнил(а)." }
+    override val resInside = { n: String, to: String -> "$n внутри – его очки получает $to." }
+    override val resTie = { n: String -> "Равенство – очки $n висят." }
+    override val manualEntry = "Ввести счёт вручную (без правил)"
+    override val saveHand = "Сохранить раздачу"
+    override val language = "Язык"
+    override val and = " и "
+    override val cardPoints = "Очки за карты"
+    override val combinations = "Комбинации"
+    override val tapToRemove = "Нажмите на комбинацию, чтобы удалить её"
+    override val total = { p: Int -> "Всего: $p" }
+    override val cardSum = { s: Int, t: Int -> "Очки за карты: $s / $t" }
+    override val combo = { c: Combo -> c.ru }
+    override val penalty = "Штраф"
+    override val penaltyHelp = "Введите очки точно как есть (минус – кнопкой ±). Ничего не дополняется до 16, правила не применяются. Напр.: -10 и 0."
+    override val tagPenalty = "штраф"
+    override val outOfShort = { p: Int -> "из $p" }
+    override val playedOutOf = { t: Int, c: Int -> if (c == 0) "Раздача играется из $t" else "Раздача играется из $t (16 + $c за комбинации)" }
+    override val bolt = "Болт"
+    override val boltHelp = "Взявший, который остался внутри, получает болт автоматически. Нажмите на имя, чтобы дать или убрать болт. На 3-м болте: -10."
+    override val boltInfo = { n: String, b: Int -> if (b >= 3) "$n: B$b → -10 очков, болты с начала" else "$n: B$b" }
+}
+
 val LocalStrings = staticCompositionLocalOf<Strings> { Ro }
