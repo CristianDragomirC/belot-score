@@ -220,7 +220,7 @@ button.combo-row:active { background: rgba(255,255,255,0.08); }
 .sum-line.bad { color: var(--red); }
 .outof-card { background: var(--gold-soft); border-radius: 12px; padding: 12px 14px; font-weight: 600; }
 .bolt-info { color: var(--red); margin: 0 4px; font-weight: 500; }
-.result-text { margin: 0 4px; }
+.result-text { margin: 0 4px; white-space: pre-line; }
 .result-cards { display: flex; gap: 8px; }
 .result-card { flex: 1; min-width: 0; background: var(--card); border-radius: 12px; padding: 8px; text-align: center; }
 .rc-name { font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
