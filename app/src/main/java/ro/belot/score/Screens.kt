@@ -666,9 +666,15 @@ fun RoundScreen(
                 val t = taker
                 val label = when {
                     t == null || preview.outcome == Outcome.NO_TAKER -> str.resNoTaker
-                    preview.outcome == Outcome.MADE -> str.resMade(game.names[t])
-                    preview.outcome == Outcome.INSIDE ->
-                        str.resInside(game.names[t], preview.insideTo.joinToString(str.and) { game.names[it] })
+                    preview.outcome == Outcome.MADE ->
+                        str.resMade(game.names[t], round.points[t], round.points.filterIndexed { i, _ -> i != t }.max())
+                    preview.outcome == Outcome.INSIDE -> str.resInside(
+                        game.names[t],
+                        round.points[t],
+                        preview.insideTo.joinToString(str.and) { game.names[it] },
+                        round.points[preview.insideTo.first()],
+                        round.points[t] + preview.insideTo.sumOf { round.points[it] },
+                    )
                     else -> str.resTie(game.names[t])
                 }
                 Text(label)

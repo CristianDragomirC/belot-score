@@ -70,3 +70,10 @@ test('Belot combination wins at once', () => {
   assert.equal(gameWinner([r], [16, 0], 101), 0);
   assert.equal(gameWinner([R([16, 0], 0)], [16, 0], 101), null);
 });
+test('taker team with less (cards + combinations) gets a bolt; other team takes everything', () => {
+  // Team 1 played: 9 card points + Tierce (2) = 11. Team 2: 7 card points + Fifty (5) = 12.
+  const r = one(handFrom([9, 7], [['TERTA'], ['CINQUANTE']], 0));
+  assert.equal(r.outcome, 'INSIDE');
+  assert.deepEqual(r.points, [0, 23]);
+  assert.deepEqual(r.bolts, { 0: 1 });
+});

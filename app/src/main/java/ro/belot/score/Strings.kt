@@ -51,8 +51,10 @@ interface Strings {
     val handTotal: String
     val result: String
     val resNoTaker: String
-    val resMade: (String) -> String
-    val resInside: (String, String) -> String
+    /** Taker's name, taker's total, best opponent's total. */
+    val resMade: (String, Int, Int) -> String
+    /** Taker, taker's total, who gets the points, their total, all points they get. */
+    val resInside: (String, Int, String, Int, Int) -> String
     val resTie: (String) -> String
     val manualEntry: String
     val saveHand: String
@@ -124,13 +126,15 @@ object Ro : Strings {
     override val tagHanging = { p: Int -> "+$p agățate" }
     override val hand = { i: Int -> "Mâna $i" }
     override val deleteHand = "Șterge mâna"
-    override val whoTook = "Cine a luat?"
+    override val whoTook = "Cine a jucat mâna (a luat)?"
     override val nobody = "Nimeni"
     override val handTotal = "Puncte în mâna asta"
     override val result = "Rezultat"
     override val resNoTaker = "Nu e ales cine a luat – se trec punctele așa cum sunt."
-    override val resMade = { n: String -> "$n a făcut." }
-    override val resInside = { n: String, to: String -> "$n e căzut – punctele lui merg la $to." }
+    override val resMade = { n: String, a: Int, b: Int -> "$n are $a față de $b – a făcut." }
+    override val resInside = { n: String, a: Int, to: String, b: Int, all: Int ->
+        "$n are $a, $to are $b – $n e căzut și ia bolt. $to ia toate punctele ($all), cu cărțile și combinațiile ambelor părți."
+    }
     override val resTie = { n: String -> "Litigiu – punctele lui $n rămân agățate." }
     override val manualEntry = "Scriu scorul manual (fără reguli)"
     override val saveHand = "Salvează mâna"
@@ -201,13 +205,15 @@ object En : Strings {
     override val tagHanging = { p: Int -> "+$p held" }
     override val hand = { i: Int -> "Hand $i" }
     override val deleteHand = "Delete hand"
-    override val whoTook = "Who took the contract?"
+    override val whoTook = "Who played the hand (took the contract)?"
     override val nobody = "Nobody"
     override val handTotal = "Points this hand"
     override val result = "Result"
     override val resNoTaker = "No taker chosen – points are written as typed."
-    override val resMade = { n: String -> "$n made it." }
-    override val resInside = { n: String, to: String -> "$n is inside – their points go to $to." }
+    override val resMade = { n: String, a: Int, b: Int -> "$n has $a against $b – made it." }
+    override val resInside = { n: String, a: Int, to: String, b: Int, all: Int ->
+        "$n has $a, $to has $b – $n is inside and gets a bolt. $to gets all the points ($all), cards and combinations of both sides."
+    }
     override val resTie = { n: String -> "Tie – $n's points are held." }
     override val manualEntry = "Type the score by hand (no rules)"
     override val saveHand = "Save hand"
@@ -278,13 +284,15 @@ object Ru : Strings {
     override val tagHanging = { p: Int -> "+$p висящих" }
     override val hand = { i: Int -> "Раздача $i" }
     override val deleteHand = "Удалить раздачу"
-    override val whoTook = "Кто взял (выбрал козырь)?"
+    override val whoTook = "Кто играл раздачу (взял)?"
     override val nobody = "Никто"
     override val handTotal = "Очки за раздачу"
     override val result = "Результат"
     override val resNoTaker = "Не выбрано, кто взял – очки записываются как есть."
-    override val resMade = { n: String -> "$n выполнил(а)." }
-    override val resInside = { n: String, to: String -> "$n внутри – его очки получает $to." }
+    override val resMade = { n: String, a: Int, b: Int -> "У $n $a против $b – выполнил(а)." }
+    override val resInside = { n: String, a: Int, to: String, b: Int, all: Int ->
+        "У $n $a, у $to $b – $n внутри и получает болт. $to получает все очки ($all): карты и комбинации обеих сторон."
+    }
     override val resTie = { n: String -> "Равенство – очки $n висят." }
     override val manualEntry = "Ввести счёт вручную (без правил)"
     override val saveHand = "Сохранить раздачу"

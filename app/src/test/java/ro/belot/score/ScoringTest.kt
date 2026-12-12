@@ -155,4 +155,14 @@ class ScoringTest {
         assertEquals(0, gameWinner(listOf(r), listOf(16, 0), 101))
         assertNull(gameWinner(listOf(Round(listOf(16, 0), taker = 0)), listOf(16, 0), 101))
     }
+
+    @Test
+    fun takerWithLessIncludingCombos_getsBolt_otherTeamTakesAll() {
+        // Team 1 played: 9 card points + Tierce (2) = 11. Team 2: 7 card points + Fifty (5) = 12.
+        val hand = handFrom(listOf(9, 7), listOf(listOf(Combo.TERTA), listOf(Combo.CINQUANTE)), taker = 0)
+        val r = scoreGame(listOf(hand), rules).single()
+        assertEquals(Outcome.INSIDE, r.outcome)
+        assertEquals(listOf(0, 23), r.points)
+        assertEquals(mapOf(0 to 1), r.bolts)
+    }
 }

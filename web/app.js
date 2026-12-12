@@ -542,8 +542,11 @@ function HandEntry({ id, index }) {
     if (!manualOn) {
       const t = taker;
       resultText.textContent = t == null || preview.outcome === 'NO_TAKER' ? S.resNoTaker
-        : preview.outcome === 'MADE' ? S.resMade(game.names[t])
-          : preview.outcome === 'INSIDE' ? S.resInside(game.names[t], preview.insideTo.map((k) => game.names[k]).join(S.and))
+        : preview.outcome === 'MADE' ? S.resMade(game.names[t], round.points[t], Math.max(...round.points.filter((_, k) => k !== t)))
+          : preview.outcome === 'INSIDE' ? S.resInside(
+            game.names[t], round.points[t],
+            preview.insideTo.map((k) => game.names[k]).join(S.and), round.points[preview.insideTo[0]],
+            round.points[t] + preview.insideTo.reduce((s, k) => s + round.points[k], 0))
             : S.resTie(game.names[t]);
       resultCards.innerHTML = '';
       preview.points.forEach((p, i) => resultCards.append(h('div', { class: 'result-card' },
