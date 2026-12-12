@@ -487,13 +487,12 @@ fun GameScreen(
             }
         },
     ) { pad ->
-        val bar: (@Composable () -> Unit)? = if (winner != null) null else @Composable {
+        WithActionBar(pad, winner == null && gameFab.visible, bar = {
             ActionBar {
                 WarnButton(str.penalty, onAddPenalty)
                 GoButton(str.newHand, onAddRound, Modifier.weight(1f), plus = true)
             }
-        }
-        WithActionBar(pad, winner == null && gameFab.visible, bar = bar) {
+        }) {
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = handList,
