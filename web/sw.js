@@ -1,8 +1,8 @@
 // Keeps the app working offline. Bump VERSION when any file changes so phones pick up the update.
-const VERSION = 'belot-v7';
+const VERSION = 'belot-v8';
 const FILES = [
   './', './index.html', './style.css', './app.js', './scoring.js', './strings.js',
-  './manifest.webmanifest', './icon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
+  './manifest.webmanifest', './fonts/nunito-400.woff2', './fonts/nunito-700.woff2', './fonts/nunito-900.woff2', './icon.svg', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
 ];
 
 self.addEventListener('install', (e) => {

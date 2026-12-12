@@ -50,26 +50,52 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
+
+// ------------------------------------------------------------------ look: icons, emojis, colours
+// The same visual language as the Android app (see style.css): green moves the game on,
+// gold is who played, orange is double, red is mistakes/bolts/deleting, navy is combinations,
+// grey pills are settings and corrections. Each player/team keeps one colour (p0, p1, p2).
+
 const ICON = {
-  back: '<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
-  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  undo: '<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  warn: '<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  undo: '<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const icon = (name) => h('span', { class: 'icon', html: ICON[name] });
+const emo = (e) => h('span', { class: 'emo', 'aria-hidden': 'true' }, e);
+const pc = (i) => `p${i}`;
+const dot = (i) => h('span', { class: `dot ${pc(i)}` });
+
+/** Section header: emoji in a coloured bubble, so each kind of section is recognised at a glance. */
+function section(e, title, tone, extra) {
+  return h('div', { class: `sec ${tone || ''}` }, h('span', { class: 'sec-emo' }, e), h('span', { class: 'sec-title' }, title), extra || null);
+}
+/** The big green button: the main action of a screen. */
+function goBtn({ text, onclick, plus, e, red }) {
+  return h('button', { class: 'go-btn press' + (red ? ' red' : ''), onclick },
+    plus ? h('span', { class: 'plus' }, icon('plus')) : e ? emo(e) : null, h('span', {}, text));
+}
+/** Buttons fixed at the bottom, under the thumb. */
+function actionBar(...buttons) {
+  return h('div', { class: 'action-bar' }, h('div', { class: 'bar-inner' }, buttons));
+}
+function badge(text, tone) {
+  return h('span', { class: 'badge' + (tone ? ` ${tone}` : '') }, text);
+}
 
 // ------------------------------------------------------------------ dialogs (no browser alerts)
 
-function dialog({ title, body, actions }) {
+function dialog({ e, title, body, actions }) {
   const close = () => { overlay.classList.add('closing'); setTimeout(() => overlay.remove(), 180); };
-  const overlay = h('div', { class: 'overlay', onclick: (e) => { if (e.target === overlay) close(); } },
+  const overlay = h('div', { class: 'overlay', onclick: (ev) => { if (ev.target === overlay) close(); } },
     h('div', { class: 'dialog', role: 'dialog' },
+      e ? h('div', { class: 'dialog-emo' }, e) : null,
       h('div', { class: 'dialog-title' }, title),
       body ? h('div', { class: 'dialog-body' }, body) : null,
       h('div', { class: 'dialog-actions' },
         actions.map((a) => h('button', {
-          class: 'dialog-btn' + (a.danger ? ' danger' : '') + (a.bold ? ' bold' : ''),
+          class: 'dialog-btn press' + (a.danger ? ' danger' : '') + (a.bold ? ' bold' : ''),
           onclick: () => { if (a.run?.() !== false) close(); },
         }, a.label)),
       ),
@@ -90,7 +116,7 @@ const flipSign = (v) => (v.startsWith('-') ? v.slice(1) : '-' + v);
 const toInt = (v) => { const n = parseInt(v, 10); return Number.isNaN(n) ? 0 : n; };
 
 /** A number field with a ± button, because the iPhone number pad has no minus key. */
-function numberField({ value, maxDigits, placeholder, big, label, onChange }) {
+function numberField({ value, maxDigits, placeholder, big, label, onChange, cls }) {
   const input = h('input', {
     type: 'text', inputmode: 'numeric', pattern: '-?[0-9]*', autocomplete: 'off',
     class: 'num-input' + (big ? ' big' : ''), placeholder: placeholder || '', 'aria-label': label || '',
@@ -103,11 +129,11 @@ function numberField({ value, maxDigits, placeholder, big, label, onChange }) {
   });
   input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
   const sign = h('button', {
-    class: 'sign-btn', type: 'button', 'aria-label': '±',
+    class: 'sign-btn press', type: 'button', 'aria-label': '±',
     onpointerdown: (e) => e.preventDefault(), // keep the keyboard open
     onclick: () => { input.value = flipSign(input.value); onChange(input.value); },
   }, '±');
-  const wrap = h('div', { class: 'num-field' }, label ? h('label', { class: 'num-label' }, label) : null, h('div', { class: 'num-row' }, input, sign));
+  const wrap = h('div', { class: 'num-field' + (cls ? ` ${cls}` : '') }, label ? h('label', { class: 'num-label' }, label) : null, h('div', { class: 'num-row' }, input, sign));
   wrap.set = (v) => { input.value = v; };
   wrap.input = input;
   return wrap;
@@ -140,28 +166,28 @@ function render() {
   window.scrollTo(0, 0);
 }
 
-function navBar({ title, back, actions = [] }) {
+function navBar({ title, back, actions = [], titleClass }) {
   return h('header', { class: 'nav' },
     h('div', { class: 'nav-side left' },
-      back ? h('button', { class: 'nav-btn back', onclick: back, 'aria-label': S.back }, icon('back'), h('span', {}, S.back)) : null),
-    h('div', { class: 'nav-title' }, title),
+      back ? h('button', { class: 'back-btn press', onclick: back, 'aria-label': S.back, title: S.back }, icon('back')) : null),
+    h('div', { class: 'nav-title' + (titleClass ? ` ${titleClass}` : '') }, title),
     h('div', { class: 'nav-side right' }, actions),
   );
 }
 
-/** Floating buttons that slide away while scrolling down and come back on scrolling up. */
-function hidingFab(fab) {
+/** Bottom buttons that slide away while scrolling down and come back on scrolling up. */
+function hiding(bar) {
   let lastY = window.scrollY;
   const onScroll = () => {
-    if (!fab.isConnected) { window.removeEventListener('scroll', onScroll); return; }
+    if (!bar.isConnected) { window.removeEventListener('scroll', onScroll); return; }
     const y = window.scrollY;
     const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
-    if (y > lastY + 4 && !atEnd && y > 20) fab.classList.add('hidden');
-    else if (y < lastY - 4 || atEnd) fab.classList.remove('hidden');
+    if (y > lastY + 4 && !atEnd && y > 20) bar.classList.add('hidden');
+    else if (y < lastY - 4 || atEnd) bar.classList.remove('hidden');
     lastY = y;
   };
   window.addEventListener('scroll', onScroll, { passive: true });
-  return fab;
+  return bar;
 }
 
 // ------------------------------------------------------------------ Home
@@ -174,22 +200,24 @@ function Home() {
   const fmt = new Intl.DateTimeFormat(S.dateLocale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   const list = games.length === 0
-    ? h('div', { class: 'empty', html: S.noGames })
+    ? h('div', { class: 'empty' }, h('span', { class: 'big-emo' }, '🃏'), h('span', { html: S.noGames }))
     : h('div', { class: 'list' }, [...games].reverse().map((g) => {
       const tot = gameTotals(g);
       const w = gameWinner(g.rounds, tot, targetOf(g));
-      return h('div', { class: 'card game-card', onclick: () => go({ name: 'play', id: g.id }) },
+      return h('div', { class: 'card game-card press', onclick: () => go({ name: 'play', id: g.id }) },
         h('div', { class: 'grow' },
-          h('div', { class: 'game-line' }, g.names.map((n, i) => h('span', { class: 'gl-item' + (w === i ? ' win' : '') }, `${n} `, h('b', {}, tot[i])))),
-          h('div', { class: 'sub' }, `${fmt.format(new Date(g.id))} · ${w != null ? S.winnerIs(g.names[w]) : S.inProgress} · ${S.toTarget(targetOf(g))}`),
+          h('div', { class: 'gc-scores' }, g.names.map((n, i) => h('span', { class: `gc-item ${pc(i)}` }, dot(i), n, h('b', {}, tot[i])))),
+          h('div', { class: 'gc-meta' },
+            w != null ? h('span', { class: 'status done' }, '🏆 ', g.names[w]) : h('span', { class: 'status live' }, '▶ ', S.inProgress),
+            h('span', { class: 'sub' }, `🎯 ${targetOf(g)} · ${fmt.format(new Date(g.id))}`)),
         ),
         h('button', {
-          class: 'icon-btn', 'aria-label': S.delete,
+          class: 'trash-btn', 'aria-label': S.delete, title: S.delete,
           onclick: (e) => {
             e.stopPropagation();
             dialog({
-              title: S.deleteGameQ, body: g.names.join(' vs '),
-              actions: [{ label: S.cancel }, { label: S.delete, danger: true, bold: true, run: () => { update(games.filter((x) => x.id !== g.id)); render(); } }],
+              e: '🗑️', title: S.deleteGameQ, body: g.names.join(' vs '),
+              actions: [{ label: S.cancel }, { label: S.delete, danger: true, run: () => { update(games.filter((x) => x.id !== g.id)); render(); } }],
             });
           },
         }, icon('trash')),
@@ -199,16 +227,15 @@ function Home() {
   return h('div', { class: 'screen' },
     navBar({
       title: '',
-      actions: h('div', { class: 'segmented small' },
+      actions: h('div', { class: 'seg-lang', role: 'group', 'aria-label': S.language || 'Language' },
         ['ro', 'en', 'ru'].map((l) => h('button', { class: lang === l ? 'on' : '', onclick: () => setLang(l) }, l.toUpperCase()))),
     }),
     h('main', { class: 'content' },
-      h('h1', { class: 'large-title' }, S.appTitle),
-      isIos && !isStandalone ? h('div', { class: 'hint' }, S.installHint) : null,
+      h('h1', { class: 'large-title' }, h('span', { class: 'suits', 'aria-hidden': 'true' }, '♠️♥️'), S.appTitle),
+      isIos && !isStandalone ? h('div', { class: 'hint' }, '📲 ', S.installHint) : null,
       list,
     ),
-    hidingFab(h('div', { class: 'fab-stack' },
-      h('button', { class: 'fab', onclick: () => go({ name: 'newGame' }) }, icon('plus'), S.newGame))),
+    hiding(actionBar(goBtn({ text: S.newGame, plus: true, onclick: () => go({ name: 'newGame' }) }))),
   );
 }
 
@@ -223,8 +250,8 @@ function NewGame() {
   let tieHangs = true;
 
   const namesBox = h('div', { class: 'group' });
-  const namesTitle = h('div', { class: 'section-title' });
-  const startBtn = h('button', { class: 'primary-btn', onclick: start }, S.startGame);
+  const namesTitle = h('span', { class: 'sec-title' });
+  const startBtn = goBtn({ text: S.startGame, e: '▶️', onclick: start });
 
   function drawNames() {
     const list = players === 3 ? names3 : names4;
@@ -236,17 +263,18 @@ function NewGame() {
       inp.value = n;
       inp.addEventListener('input', () => { list[i] = inp.value; });
       inp.addEventListener('focus', () => inp.select());
-      namesBox.append(h('label', { class: 'row-field' }, h('span', { class: 'row-label' }, label), inp));
+      namesBox.append(h('label', { class: 'row-field' }, dot(i), h('span', { class: 'row-label' }, label), inp));
     });
-    segPlayers.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', (i === 0 ? 3 : 4) === players));
+    playerTiles.forEach((b, i) => b.classList.toggle('on', (i === 0 ? 3 : 4) === players));
   }
-  const segPlayers = h('div', { class: 'segmented' },
-    h('button', { onclick: () => { players = 3; drawNames(); } }, S.threePlayers),
-    h('button', { onclick: () => { players = 4; drawNames(); } }, S.fourPlayers));
+  const playerTiles = [
+    h('button', { class: 'tile press', onclick: () => { players = 3; drawNames(); } }, emo('👤👤👤'), S.threePlayers),
+    h('button', { class: 'tile press', onclick: () => { players = 4; drawNames(); } }, emo('👥👥'), S.fourPlayers),
+  ];
 
-  const targetInput = h('input', { class: 'text-input target-input', type: 'text', inputmode: 'numeric', pattern: '[0-9]*' });
+  const targetInput = h('input', { class: 'text-input target-input', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', 'aria-label': S.playTo });
   targetInput.value = targetText;
-  const chips = ['51', '101', '151'].map((t) => h('button', { class: 'chip', onclick: () => { targetText = t; targetInput.value = t; syncTarget(); } }, t));
+  const chips = ['51', '101', '151'].map((t) => h('button', { class: 'num-chip press', onclick: () => { targetText = t; targetInput.value = t; syncTarget(); } }, t));
   function syncTarget() {
     chips.forEach((c) => c.classList.toggle('on', c.textContent === targetText));
     startBtn.disabled = !(toInt(targetText) > 0);
@@ -263,30 +291,33 @@ function NewGame() {
 
   const view = h('div', { class: 'screen' },
     navBar({ title: S.newGame, back: () => history.back() }),
-    h('main', { class: 'content form' },
-      h('div', { class: 'section-title' }, S.howManyPlayers), segPlayers,
-      namesTitle, namesBox,
-      h('div', { class: 'section-title' }, S.playTo),
-      h('div', { class: 'chip-row' }, chips, targetInput),
-      h('div', { class: 'section-title' }, S.rules),
+    h('main', { class: 'content' },
+      section('🎲', S.howManyPlayers, 'green'), h('div', { class: 'tiles' }, playerTiles),
+      h('div', { class: 'sec' }, h('span', { class: 'sec-emo' }, '✏️'), namesTitle), namesBox,
+      section('🎯', S.playTo, 'green'),
+      h('div', { class: 'target-row' }, chips, targetInput),
+      section('📜', S.rules),
       h('div', { class: 'group' }, switchRow(S.tieHangsRule, tieHangs, (v) => { tieHangs = v; })),
-      startBtn,
     ),
+    actionBar(startBtn),
   );
   drawNames(); syncTarget();
   return view;
 }
 
-function switchRow(text, checked, onChange) {
+function switchRow(text, checked, onChange, e) {
   const input = h('input', { type: 'checkbox', class: 'switch' });
   input.checked = checked;
   input.addEventListener('change', () => onChange(input.checked));
-  const row = h('label', { class: 'switch-row' }, h('span', { class: 'grow' }, text), input);
+  const row = h('label', { class: 'switch-row' }, e ? emo(e) : null, h('span', { class: 'grow' }, text), input);
   row.input = input;
   return row;
 }
 
 // ------------------------------------------------------------------ Game
+
+// What the score screen showed last, so new points can bounce and the new hand can slide in.
+let lastSeen = { id: null, totals: [], hands: 0 };
 
 function Play({ id }) {
   const game = findGame(id);
@@ -297,12 +328,15 @@ function Play({ id }) {
   const w = gameWinner(game.rounds, tot, target);
   const hanging = res[res.length - 1]?.hangingAfter || 0;
   const boltNow = res[res.length - 1]?.boltCounts || [];
+  const seen = lastSeen.id === game.id ? lastSeen : null;
+  const newHand = seen && game.rounds.length > seen.hands;
+  lastSeen = { id: game.id, totals: tot, hands: game.rounds.length };
 
   const editTarget = () => {
     const inp = h('input', { class: 'text-input', type: 'text', inputmode: 'numeric', pattern: '[0-9]*' });
     inp.value = String(game.rules.target);
     dialog({
-      title: S.playTo, body: inp,
+      e: '🎯', title: S.playTo, body: inp,
       actions: [{ label: S.cancel }, {
         label: S.save, bold: true,
         run: () => { const t = toInt(inp.value.replace(/\D/g, '')); if (t > 0) { replace({ ...game, rules: { ...game.rules, target: t } }); render(); } },
@@ -311,18 +345,21 @@ function Play({ id }) {
     setTimeout(() => inp.focus(), 50);
   };
   const undo = () => dialog({
-    title: S.undoLastQ,
-    actions: [{ label: S.no }, { label: S.yes, bold: true, run: () => { replace({ ...game, rounds: game.rounds.slice(0, -1) }); render(); } }],
+    e: '↩️', title: S.undoLastQ,
+    actions: [{ label: S.no }, { label: S.yes, danger: true, run: () => { replace({ ...game, rounds: game.rounds.slice(0, -1) }); render(); } }],
   });
 
   const totalsRow = h('div', { class: 'totals' }, game.names.map((name, i) => {
     const left = target - tot[i];
     const pct = Math.max(0, Math.min(1, tot[i] / target)) * 100;
-    return h('div', { class: 'total-card' + (w === i ? ' winner' : '') },
-      h('div', { class: 'tc-name' }, name),
-      h('div', { class: 'tc-score' }, tot[i]),
-      boltNow[i] > 0 ? badge(`B${boltNow[i]}`, true) : null,
-      h('div', { class: 'progress' }, h('div', { class: 'bar', style: `width:${pct}%` })),
+    const changed = seen && seen.totals[i] !== tot[i];
+    const bar = h('div', { class: 'bar', style: `width:${changed ? Math.max(0, Math.min(1, (seen.totals[i] || 0) / target)) * 100 : pct}%` });
+    if (changed) requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = `${pct}%`; }));
+    return h('div', { class: `total-card ${pc(i)}` + (w === i ? ' winner' : '') },
+      h('div', { class: 'tc-name' }, dot(i), h('span', {}, name)),
+      h('div', { class: 'tc-score' + (changed ? ' bump' : '') }, tot[i]),
+      boltNow[i] > 0 ? badge(`⚡ B${boltNow[i]}`, 'red') : null,
+      h('div', { class: 'progress' }, bar),
       h('div', { class: 'tc-left' }, left > 0 ? S.left(left) : '🏆'),
     );
   }));
@@ -333,23 +370,31 @@ function Play({ id }) {
     go({ name: 'play', id: g.id }, { replaceState: true });
   };
 
+  const OUTCOME_TONE = { MADE: 'green', INSIDE: 'red', TIE: 'gold' };
   const rows = game.rounds.map((round, i) => {
     const r = res[i];
     const of = outOf(round);
-    return h('div', { class: 'hand-row', onclick: () => go({ name: round.penalty ? 'penalty' : 'hand', id: game.id, index: i }) },
-      h('div', { class: 'hr-num' }, h('div', {}, i + 1), multiplier(round) === 2 ? badge(S.tagDouble, false) : null, of != null ? h('div', { class: 'of' }, S.outOfShort(of)) : null),
+    return h('button', {
+      class: 'hand-row press' + (newHand && i === game.rounds.length - 1 ? ' fresh' : ''),
+      onclick: () => go({ name: round.penalty ? 'penalty' : 'hand', id: game.id, index: i }),
+    },
+      h('div', { class: 'hr-num' },
+        h('span', { class: 'hr-n' }, i + 1),
+        multiplier(round) === 2 ? badge(`🔥${S.tagDouble}`, 'orange') : null,
+        of != null ? h('div', { class: 'of' }, S.outOfShort(of)) : null),
       r.points.map((p, side) => {
-        let tag = null;
-        if (round.penalty) tag = p !== 0 ? S.tagPenalty : null;
-        else if (r.outcome === 'MANUAL') tag = side === 0 ? S.tagManual : null;
-        else if (round.taker === side) tag = { MADE: S.tagMade, INSIDE: S.tagInside, TIE: S.tagTie }[r.outcome] || null;
+        let tag = null; let tone = null;
+        if (round.penalty) { tag = p !== 0 ? `⚠️ ${S.tagPenalty}` : null; tone = 'red'; }
+        else if (r.outcome === 'MANUAL') { tag = side === 0 ? `✍️ ${S.tagManual}` : null; }
+        else if (round.taker === side) { tag = { MADE: S.tagMade, INSIDE: S.tagInside, TIE: S.tagTie }[r.outcome] || null; tone = OUTCOME_TONE[r.outcome]; }
         const b = r.bolts[side];
         const combos = round.combos?.[side] || [];
         return h('div', { class: 'hr-cell' },
-          h('div', { class: 'hr-pts' + (round.taker === side ? ' taker' : '') + (p < 0 ? ' neg' : '') }, p),
-          tag ? badge(tag, r.outcome === 'INSIDE' || round.penalty) : null,
-          r.releasedTo === side ? badge(S.tagHanging(r.releasedHanging), false) : null,
-          b ? badge(b >= BOLTS_FOR_PENALTY ? `B${b}  -${BOLT_PENALTY}` : `B${b}`, true) : null,
+          h('div', { class: 'hr-pts' + (round.taker === side ? ' taker' : '') + (p < 0 ? ' neg' : '') },
+            round.taker === side && !round.penalty ? h('span', { class: 'crown', 'aria-hidden': 'true' }, '👑') : null, p),
+          tag ? badge(tag, tone) : null,
+          r.releasedTo === side ? badge(`📌 ${S.tagHanging(r.releasedHanging)}`, 'gold') : null,
+          b ? badge(b >= BOLTS_FOR_PENALTY ? `⚡B${b} -${BOLT_PENALTY}` : `⚡B${b}`, 'red') : null,
           combos.length ? h('div', { class: 'combos-small' }, combos.map(S.combo).join(', ')) : null,
         );
       }),
@@ -361,26 +406,27 @@ function Play({ id }) {
       title: S.gameTo(target),
       back: () => go({ name: 'home' }),
       actions: [
-        h('button', { class: 'nav-btn', onclick: editTarget }, S.target),
-        game.rounds.length ? h('button', { class: 'nav-btn icon-only', onclick: undo, 'aria-label': S.undoLastQ }, icon('undo')) : null,
+        h('button', { class: 'tool press', onclick: editTarget, title: S.target }, emo('🎯'), S.target),
+        game.rounds.length ? h('button', { class: 'tool round press', onclick: undo, 'aria-label': S.undoLastQ, title: S.undoLastQ }, icon('undo')) : null,
       ],
     }),
     h('main', { class: 'content play' },
       totalsRow,
       w != null ? h('div', { class: 'winner-card' },
-        h('div', { class: 'won' }, S.won(game.names[w])),
-        h('button', { class: 'primary-btn', onclick: rematch }, S.rematch)) : null,
-      w == null && Math.max(...tot) >= target ? h('div', { class: 'warn-text' }, S.levelAboveTarget)
-        : w == null && target > game.rules.target ? h('div', { class: 'warn-text' }, S.extendedTarget(game.rules.target - 1, target)) : null,
-      hanging > 0 ? h('div', { class: 'hang-text' }, S.hangingInfo(hanging)) : null,
-      h('div', { class: 'table' },
-        h('div', { class: 'table-head' }, h('div', { class: 'hr-num' }, '#'), game.names.map((n) => h('div', { class: 'hr-cell' }, n))),
-        game.rounds.length === 0 ? h('div', { class: 'empty small' }, S.emptyHands) : rows,
-      ),
+        h('div', { class: 'trophy', 'aria-hidden': 'true' }, '🏆'),
+        h('div', { class: 'won' }, S.won(game.names[w]).replace(/^🏆\s*/, '')),
+        goBtn({ text: S.rematch, e: '🔁', onclick: rematch })) : null,
+      w == null && Math.max(...tot) >= target ? h('div', { class: 'banner red' }, emo('⚖️'), h('span', {}, S.levelAboveTarget))
+        : w == null && target > game.rules.target ? h('div', { class: 'banner red' }, emo('⚖️'), h('span', {}, S.extendedTarget(game.rules.target - 1, target))) : null,
+      hanging > 0 ? h('div', { class: 'banner gold' }, emo('📌'), h('span', {}, S.hangingInfo(hanging))) : null,
+      h('div', { class: 'hands-head' }, h('div', { class: 'hr-num' }, '#'), game.names.map((n, i) => h('div', { class: 'hr-cell' }, dot(i), h('span', {}, n)))),
+      game.rounds.length === 0
+        ? h('div', { class: 'card empty small' }, h('span', { class: 'big-emo' }, '👇'), S.emptyHands)
+        : h('div', { class: 'hand-list' }, rows),
     ),
-    w == null ? hidingFab(h('div', { class: 'fab-stack' },
-      h('button', { class: 'fab secondary', onclick: () => go({ name: 'penalty', id: game.id, index: null }) }, icon('warn'), S.penalty),
-      h('button', { class: 'fab', onclick: () => go({ name: 'hand', id: game.id, index: null }) }, icon('plus'), S.newHand),
+    w == null ? hiding(actionBar(
+      h('button', { class: 'warn-btn press', onclick: () => go({ name: 'penalty', id: game.id, index: null }) }, emo('⚠️'), S.penalty),
+      goBtn({ text: S.newHand, plus: true, onclick: () => go({ name: 'hand', id: game.id, index: null }) }),
     )) : null,
   );
 }
@@ -422,7 +468,7 @@ function comboPicker(title, fourPlayers, onPick) {
   const close = () => { overlay.classList.add('closing'); setTimeout(() => overlay.remove(), 200); };
   const overlay = h('div', { class: 'overlay sheet-overlay', onclick: (e) => { if (e.target === overlay) close(); } },
     h('div', { class: 'sheet', role: 'dialog' },
-      h('div', { class: 'sheet-head' }, h('span', { class: 'grow' }, title), h('button', { class: 'sheet-close', onclick: close, 'aria-label': S.cancel }, '✕')),
+      h('div', { class: 'sheet-head' }, emo('🃏'), h('span', { class: 'grow' }, title), h('button', { class: 'sheet-close', onclick: close, 'aria-label': S.cancel }, '✕')),
       h('div', { class: 'combo-list sheet-list' },
         COMBO_KEYS.filter((c) => fourPlayers || !COMBOS[c].effect).map((c) => comboRow(c, {
           onClick: () => { onPick(c); close(); }, trailing: h('span', { class: 'cr-add' }, '+'),
@@ -431,9 +477,6 @@ function comboPicker(title, fourPlayers, onPick) {
   document.body.append(overlay);
 }
 
-function badge(text, error) {
-  return h('span', { class: 'badge' + (error ? ' err' : '') }, text);
-}
 
 // ------------------------------------------------------------------ Hand entry
 
@@ -461,20 +504,29 @@ function HandEntry({ id, index }) {
     return scoreGame(upTo, game.rules).at(-1);
   };
 
-  // --- pieces that refresh as the user types
-  const takerChips = h('div', { class: 'chip-row' });
+  // --- who played: one big tile per player/team; the chosen one turns gold and gets the crown.
+  const takerTiles = game.names.map((name, i) => h('button', {
+    class: `taker-tile press ${pc(i)}`, 'aria-pressed': 'false', onclick: () => { taker = taker === i ? null : i; refresh(); },
+  }, h('span', { class: 't-crown', 'aria-hidden': 'true' }, '👑'), h('span', { class: 't-name' }, name)));
+  const nobodyBtn = h('button', { class: 'nobody press', onclick: () => { taker = null; refresh(); } }, S.nobody);
+
+  // --- double: a big orange switch with a flame.
+  const doubleTile = h('button', { class: 'double-tile press', 'aria-pressed': 'false', onclick: () => { doubled = !doubled; refresh(); } },
+    h('span', { class: 'd-emo', 'aria-hidden': 'true' }, '🔥'),
+    h('span', { class: 'd-text' }, S.playDouble),
+    h('span', { class: 'd-x2' }, S.tagDouble));
+  const doubleHelp = h('div', { class: 'banner orange' }, emo('🔥'), h('span', {}, S.doubleHelp));
+
   const sideCards = [];
-  const cardSumEl = h('div', { class: 'sum-line' });
-  const outOfEl = h('div', { class: 'outof-card' });
-  const boltChips = h('div', { class: 'chip-row' });
+  const cardSumEl = h('div', { class: 'check' });
+  const outOfEl = h('div', { class: 'check info' });
+  const boltChips = h('div', { class: 'bolt-row' });
   const boltInfo = h('div', { class: 'bolt-info' });
   const resultText = h('div', { class: 'result-text' });
   const resultCards = h('div', { class: 'result-cards' });
   const specialInfo = h('div', { class: 'special-info' });
-  const saveBtn = h('button', { class: 'primary-btn' });
+  const saveBtn = goBtn({ text: S.saveHand, e: '✅' });
   const manualBox = h('div', { class: 'manual-row' });
-  const doubleHelp = h('div', { class: 'hint-small' }, S.doubleHelp);
-  const doubleSwitch = switchRow(S.playDouble, doubled, (on) => { doubled = on; refresh(); });
 
   function onCardsTyped(i, v) {
     typed[i] = v;
@@ -489,26 +541,31 @@ function HandEntry({ id, index }) {
     const totalEl = h('div', { class: 'side-total' });
     const field = numberField({ value: typed[i], maxDigits: 3, big: true, label: S.cardPoints, onChange: (v) => onCardsTyped(i, v) });
     const chosen = h('div', { class: 'combo-list chosen' });
-    const addBtn = h('button', { class: 'add-combo', onclick: () => comboPicker(`${S.addCombination}: ${name}`, n === 2, (c) => { combos[i].push(c); refresh(); }) }, icon('plus'), S.addCombination);
-    const card = h('div', { class: 'card side-card' },
+    const addBtn = h('button', {
+      class: 'add-combo press',
+      onclick: () => comboPicker(`${S.addCombination}: ${name}`, n === 2, (c) => { combos[i].push(c); refresh(); }),
+    }, emo('🃏'), S.addCombination);
+    const card = h('div', { class: `card side-card ${pc(i)}` },
       h('div', { class: 'side-head' }, titleEl, totalEl),
-      field,
-      h('div', { class: 'label' }, S.combinations),
-      chosen, addBtn);
+      field, chosen, addBtn);
     sideCards.push({ card, titleEl, totalEl, field, chosen });
   });
 
+  let lastTaker;
   function refresh() {
     const round = currentRound();
     const preview = previewOf(round);
 
-    takerChips.innerHTML = '';
-    [...game.names.map((nm, i) => [nm, i]), [S.nobody, null]].forEach(([nm, i]) => {
-      takerChips.append(h('button', { class: 'chip' + (taker === i ? ' on' : ''), onclick: () => { taker = i; refresh(); } }, nm));
-    });
+    takerTiles.forEach((t, i) => { t.classList.toggle('on', taker === i); t.setAttribute('aria-pressed', String(taker === i)); });
+    nobodyBtn.classList.toggle('on', taker == null);
+    doubleTile.classList.toggle('on', doubled);
+    doubleTile.setAttribute('aria-pressed', String(doubled));
 
     sideCards.forEach((sc, i) => {
-      sc.titleEl.textContent = game.names[i] + (taker === i ? ' ★' : '');
+      if (lastTaker !== taker) {
+        sc.titleEl.innerHTML = '';
+        sc.titleEl.append(game.names[i], taker === i ? h('span', { class: 'crown', 'aria-hidden': 'true' }, '👑') : '');
+      }
       sc.totalEl.textContent = S.total(round.points[i]);
       sc.card.classList.toggle('is-taker', taker === i);
       sc.chosen.innerHTML = '';
@@ -517,31 +574,32 @@ function HandEntry({ id, index }) {
       })));
       sc.chosen.hidden = combos[i].length === 0;
     });
+    lastTaker = taker;
 
     const cardSum = typed.reduce((s, t) => s + toInt(t), 0);
     const ok = cardSum === HAND_POINTS;
-    cardSumEl.textContent = S.cardSum(cardSum, HAND_POINTS) + (ok ? ' ✓' : '');
-    cardSumEl.className = 'sum-line ' + (ok ? 'ok' : 'bad');
+    cardSumEl.textContent = (ok ? '✅ ' : '⚠️ ') + S.cardSum(cardSum, HAND_POINTS);
+    cardSumEl.className = 'check ' + (ok ? 'ok' : 'bad');
     const comboSum = countedCombos(combos).flat().reduce((s, c) => s + COMBOS[c].value, 0);
-    outOfEl.textContent = S.playedOutOf(HAND_POINTS + comboSum, comboSum);
+    outOfEl.textContent = '🎴 ' + S.playedOutOf(HAND_POINTS + comboSum, comboSum);
 
     const effective = boltSides(round, preview.outcome);
     boltChips.innerHTML = '';
     game.names.forEach((nm, i) => boltChips.append(h('button', {
-      class: 'chip' + (effective.includes(i) ? ' on danger' : ''),
+      class: 'bolt-chip press' + (effective.includes(i) ? ' on' : ''),
       onclick: () => { boltChoice = effective.includes(i) ? effective.filter((x) => x !== i) : [...effective, i]; refresh(); },
-    }, nm)));
+    }, emo('⚡'), nm)));
     boltInfo.innerHTML = '';
-    Object.entries(preview.bolts).forEach(([side, b]) => boltInfo.append(h('div', {}, S.boltInfo(game.names[side], b))));
+    Object.entries(preview.bolts).forEach(([side, b]) => boltInfo.append(h('div', {}, '⚡ ', S.boltInfo(game.names[side], b))));
 
     const all = combos.flat();
     const allTrumpsSide = combos.findIndex((c) => c.includes('ALL_TRUMPS'));
     const redeal = all.includes('FOUR_7');
     specialInfo.innerHTML = '';
-    if (allTrumpsSide >= 0) specialInfo.append(h('div', { class: 'win-info' }, S.instantWinInfo(game.names[allTrumpsSide])));
-    if (redeal) specialInfo.append(h('div', { class: 'warn-text' }, S.redealInfo));
-    saveBtn.textContent = redeal ? S.redeal : S.saveHand;
-    saveBtn.classList.toggle('danger', redeal);
+    if (allTrumpsSide >= 0) specialInfo.append(h('div', { class: 'banner green' }, emo('🏆'), h('span', {}, S.instantWinInfo(game.names[allTrumpsSide]))));
+    if (redeal) specialInfo.append(h('div', { class: 'banner red' }, emo('🔄'), h('span', {}, S.redealInfo)));
+    saveBtn.replaceChildren(emo(redeal ? '🔄' : '✅'), h('span', {}, redeal ? S.redeal : S.saveHand));
+    saveBtn.classList.toggle('red', redeal);
     saveBtn.onclick = redeal ? () => history.back() : save;
 
     doubleHelp.hidden = !doubled;
@@ -555,21 +613,21 @@ function HandEntry({ id, index }) {
             preview.insideTo.map((k) => game.names[k]).join(S.and), round.points[preview.insideTo[0]],
             round.points[t] + preview.insideTo.reduce((s, k) => s + round.points[k], 0))
             : S.resTie(game.names[t]);
-      if (multiplier(round) === 2) resultText.textContent += '\n' + S.resDoubled;
+      if (multiplier(round) === 2) resultText.textContent += '\n🔥 ' + S.resDoubled;
       resultCards.innerHTML = '';
-      preview.points.forEach((p, i) => resultCards.append(h('div', { class: 'result-card' },
+      preview.points.forEach((p, i) => resultCards.append(h('div', { class: `result-card ${pc(i)}` },
         h('div', { class: 'rc-name' }, game.names[i]), h('div', { class: 'rc-pts' }, p >= 0 ? `+${p}` : p))));
     }
   }
 
   function drawManual() {
     manualBox.innerHTML = '';
-    manual.forEach((v, i) => manualBox.append(numberField({ value: v, maxDigits: 5, label: game.names[i], onChange: (x) => { manual[i] = x; } })));
+    manual.forEach((v, i) => manualBox.append(numberField({ value: v, maxDigits: 5, label: game.names[i], cls: pc(i), onChange: (x) => { manual[i] = x; } })));
   }
   const manualSwitch = switchRow(S.manualEntry, manualOn, (on) => {
     if (on) previewOf(currentRound()).points.forEach((p, i) => { manual[i] = String(p); });
     manualOn = on; drawManual(); refresh();
-  });
+  }, '✍️');
   drawManual();
 
   const save = () => {
@@ -580,8 +638,8 @@ function HandEntry({ id, index }) {
     history.back();
   };
   const del = () => dialog({
-    title: S.deleteHand + '?',
-    actions: [{ label: S.cancel }, { label: S.delete, danger: true, bold: true, run: () => { replace({ ...game, rounds: game.rounds.filter((_, k) => k !== index) }); history.back(); } }],
+    e: '🗑️', title: S.deleteHand + '?',
+    actions: [{ label: S.cancel }, { label: S.delete, danger: true, run: () => { replace({ ...game, rounds: game.rounds.filter((_, k) => k !== index) }); history.back(); } }],
   });
 
   refresh();
@@ -589,20 +647,22 @@ function HandEntry({ id, index }) {
     navBar({
       title: S.hand((index ?? game.rounds.length) + 1),
       back: () => history.back(),
-      actions: index != null ? h('button', { class: 'nav-btn icon-only danger', onclick: del, 'aria-label': S.deleteHand }, icon('trash')) : null,
+      actions: index != null ? h('button', { class: 'tool round danger press', onclick: del, 'aria-label': S.deleteHand, title: S.deleteHand }, icon('trash')) : null,
     }),
-    h('main', { class: 'content form' },
-      h('div', { class: 'section-title' }, S.whoTook), takerChips,
-      h('div', { class: 'group' }, doubleSwitch), doubleHelp,
+    h('main', { class: 'content' },
+      section('👑', S.whoTook, 'gold', nobodyBtn),
+      h('div', { class: 'taker-grid', style: `--n:${n}` }, takerTiles),
+      doubleTile, doubleHelp,
+      section('🃏', S.cardPoints + ' · ' + S.combinations, 'navy'),
       sideCards.map((s) => s.card),
       cardSumEl, outOfEl,
-      h('div', { class: 'section-title' }, S.bolt), boltChips,
-      h('div', { class: 'hint-small' }, S.boltHelp), boltInfo,
-      h('div', { class: 'section-title' }, S.result), resultText, resultCards,
+      section('⚡', S.bolt, 'red'), boltChips,
+      h('p', { class: 'help' }, S.boltHelp), boltInfo,
+      section('📊', S.result, 'green'), resultText, resultCards,
       h('div', { class: 'group' }, manualSwitch), manualBox,
       specialInfo,
-      saveBtn,
     ),
+    actionBar(saveBtn),
   );
 }
 
@@ -614,10 +674,10 @@ function Penalty({ id, index }) {
   const existing = index != null ? game.rounds[index] : null;
   const values = game.names.map((_, i) => (existing?.points?.[i] ? String(existing.points[i]) : ''));
   const fields = game.names.map((name, i) => numberField({
-    value: values[i], maxDigits: 4, big: true, placeholder: '0', label: name, onChange: (v) => { values[i] = v; },
+    value: values[i], maxDigits: 4, big: true, placeholder: '0', label: name, cls: pc(i), onChange: (v) => { values[i] = v; },
   }));
   const quick = [-10, -20].map((v) => h('button', {
-    class: 'chip', onclick: () => {
+    class: 'quick press', onclick: () => {
       let i = values.findIndex((x) => x === ''); if (i < 0) i = 0;
       values[i] = String(v); fields[i].set(values[i]);
     },
@@ -630,20 +690,20 @@ function Penalty({ id, index }) {
     history.back();
   };
   const del = () => dialog({
-    title: S.deleteHand + '?',
-    actions: [{ label: S.cancel }, { label: S.delete, danger: true, bold: true, run: () => { replace({ ...game, rounds: game.rounds.filter((_, k) => k !== index) }); history.back(); } }],
+    e: '🗑️', title: S.deleteHand + '?',
+    actions: [{ label: S.cancel }, { label: S.delete, danger: true, run: () => { replace({ ...game, rounds: game.rounds.filter((_, k) => k !== index) }); history.back(); } }],
   });
   return h('div', { class: 'screen' },
     navBar({
-      title: S.penalty, back: () => history.back(),
-      actions: index != null ? h('button', { class: 'nav-btn icon-only danger', onclick: del, 'aria-label': S.deleteHand }, icon('trash')) : null,
+      title: '⚠️ ' + S.penalty, titleClass: 'red', back: () => history.back(),
+      actions: index != null ? h('button', { class: 'tool round danger press', onclick: del, 'aria-label': S.deleteHand, title: S.deleteHand }, icon('trash')) : null,
     }),
-    h('main', { class: 'content form' },
-      h('p', { class: 'help' }, S.penaltyHelp),
+    h('main', { class: 'content' },
+      h('div', { class: 'banner red' }, emo('⚠️'), h('span', {}, S.penaltyHelp)),
       h('div', { class: 'card' }, fields),
-      h('div', { class: 'chip-row' }, quick),
-      h('button', { class: 'primary-btn', onclick: save }, S.save),
+      h('div', { class: 'quick-row' }, quick),
     ),
+    actionBar(goBtn({ text: S.save, e: '💾', red: true, onclick: save })),
   );
 }
 
