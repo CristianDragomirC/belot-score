@@ -17,8 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
-private val Green = Color(0xFF1B6B3A)
-
 sealed interface Screen {
     data object Home : Screen
     data object NewGame : Screen
@@ -39,12 +37,24 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BelotTheme(content: @Composable () -> Unit) {
-    val scheme = if (isSystemInDarkTheme()) {
-        darkColorScheme(primary = Color(0xFF7DDA9C), secondary = Color(0xFFE0B54A))
+    val dark = isSystemInDarkTheme()
+    val p = if (dark) DarkPalette else LightPalette
+    val scheme = if (dark) {
+        darkColorScheme(
+            primary = p.go, onPrimary = Color.White, secondary = p.crownDeep, error = p.red, errorContainer = p.redSoft,
+            background = p.bg, onBackground = p.text, surface = p.bg, onSurface = p.text,
+            surfaceVariant = p.card, onSurfaceVariant = p.sub, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card,
+        )
     } else {
-        lightColorScheme(primary = Green, secondary = Color(0xFF9A6B00))
+        lightColorScheme(
+            primary = p.go, onPrimary = Color.White, secondary = p.crownDeep, error = p.red, errorContainer = p.redSoft,
+            background = p.bg, onBackground = p.text, surface = p.bg, onSurface = p.text,
+            surfaceVariant = p.card, onSurfaceVariant = p.sub, surfaceContainerHigh = p.card, surfaceContainerHighest = p.card,
+        )
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    CompositionLocalProvider(LocalPalette provides p) {
+        MaterialTheme(colorScheme = scheme, typography = BelotTypography, content = content)
+    }
 }
 
 @Composable

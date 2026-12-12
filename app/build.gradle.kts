@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    // Screenshots of the screens (app/src/test/.../ScreenshotTest.kt), only when run with -Pscreenshots=1.
+    id("app.cash.paparazzi")
 }
 
 android {
@@ -12,8 +14,8 @@ android {
         applicationId = "ro.belot.score"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.9"
+        versionCode = 11
+        versionName = "2.0"
     }
 
     signingConfigs {
@@ -47,6 +49,10 @@ android {
     buildFeatures {
         compose = true
     }
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("screenshots", project.findProperty("screenshots")?.toString() ?: "")
 }
 
 dependencies {

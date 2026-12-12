@@ -43,3 +43,12 @@ jobs:
         run: |
           gh release delete preview --yes --cleanup-tag || true
           gh release create preview Belot.apk --prerelease --target "${{ github.sha }}" --title "Belot preview (${{ github.ref_name }}, build ${{ github.run_number }})" --notes "Test build from a branch. Download Belot.apk and open it on your Android phone to install."
+      - name: Screenshots of every screen for branch builds
+        # Renders the screens with Paparazzi and adds the pictures to the "preview" pre-release.
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./gradlew --no-daemon recordPaparazziDebug -Pscreenshots=1
+          gh release upload preview app/src/test/snapshots/images/*.png --clobber
