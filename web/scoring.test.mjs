@@ -1,7 +1,7 @@
 // Same cases as the Android ScoringTest.kt. Run: node --test web/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreGame, totals, winner, autoFillCards, handFrom, penaltyHand, outOf, gameWinner } from './scoring.js';
+import { scoreGame, totals, winner, autoFillCards, handFrom, penaltyHand, outOf, gameWinner, currentTarget } from './scoring.js';
 
 const rules = { target: 101, tieHangs: true };
 const R = (points, taker, extra = {}) => ({ points, taker, combos: [], ...extra });
@@ -76,4 +76,28 @@ test('taker team with less (cards + combinations) gets a bolt; other team takes 
   assert.equal(r.outcome, 'INSIDE');
   assert.deepEqual(r.points, [0, 23]);
   assert.deepEqual(r.bolts, { 0: 1 });
+});
+test('double hand: all points doubled', () => {
+  assert.deepEqual(one(R([10, 6], 0, { doubled: true })).points, [20, 12]);
+});
+test('double hand: taker with less gets a bolt, other team takes everything doubled', () => {
+  const r = one(handFrom([9, 7], [['TERTA'], ['CINQUANTE']], 0, null, null, true));
+  assert.equal(r.outcome, 'INSIDE');
+  assert.deepEqual(r.points, [0, 46]);
+  assert.deepEqual(r.bolts, { 0: 1 });
+});
+test('double hand: tie holds doubled points; manual never doubled', () => {
+  const r = one(R([8, 8], 0, { doubled: true }));
+  assert.deepEqual(r.points, [0, 16]); assert.equal(r.hangingAfter, 16);
+  assert.deepEqual(one(R([3, 4], null, { manual: [3, 4], doubled: true })).points, [3, 4]);
+});
+test('level above 100: game goes to 151', () => {
+  const lvl = [R([0, 0], null, { manual: [105, 105] })];
+  assert.equal(currentTarget(scoreGame(lvl, rules), 2, 101), 151);
+  const more = [...lvl, R([0, 0], null, { manual: [16, 0] })];
+  const res = scoreGame(more, rules);
+  assert.equal(currentTarget(res, 2, 101), 151);
+  assert.equal(gameWinner(more, totals(res, 2), 151), null);
+  assert.equal(currentTarget(scoreGame([R([0, 0], null, { manual: [110, 105] })], rules), 2, 101), 101);
+  assert.equal(currentTarget(scoreGame([R([0, 0], null, { manual: [90, 90] })], rules), 2, 101), 101);
 });

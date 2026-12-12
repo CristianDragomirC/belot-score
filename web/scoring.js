@@ -51,12 +51,17 @@ export function penaltyHand(points) {
 }
 
 /** Builds a hand: each side's total is its card points plus its combinations. */
-export function handFrom(cards, combos, taker, manual = null, bolts = null) {
+export function handFrom(cards, combos, taker, manual = null, bolts = null, doubled = false) {
   const counted = countedCombos(combos);
   return {
     points: cards.map((c, i) => c + comboSum(counted[i])),
-    taker, manual, cards, combos, bolts, penalty: false,
+    taker, manual, cards, combos, bolts, penalty: false, doubled,
   };
+}
+
+/** 2 for a double hand (the taker played double), else 1. Typed-in scores are never doubled. */
+export function multiplier(round) {
+  return round.doubled && !round.manual ? 2 : 1;
 }
 
 /** Fills in the one side not typed so the cards add up to 16. Null if not exactly one is missing. */
@@ -72,7 +77,14 @@ export function boltSides(round, outcome) {
   return outcome === 'INSIDE' && round.taker != null ? [round.taker] : [];
 }
 
+/** In a double hand every point counts twice (also what the taker loses when they fall inside). */
 export function scoreHand(round, rules) {
+  const hand = scoreHandOnce(round, rules);
+  const m = multiplier(round);
+  return m === 1 ? hand : { ...hand, points: hand.points.map((p) => p * m) };
+}
+
+function scoreHandOnce(round, rules) {
   if (round.manual) return { outcome: 'MANUAL', points: [...round.manual], insideTo: [] };
   const totals = round.points;
   const taker = round.taker;
@@ -112,7 +124,7 @@ export function scoreGame(rounds, rules) {
         released = hanging; releasedTo = leaders[0]; hanging = 0;
       }
     }
-    if (hand.outcome === 'TIE') hanging += round.points[round.taker];
+    if (hand.outcome === 'TIE') hanging += round.points[round.taker] * multiplier(round);
     const bolts = {};
     for (const side of boltSides(round, hand.outcome)) {
       if (side < 0 || side >= boltCount.length) continue;
@@ -156,4 +168,21 @@ export function instantWinner(rounds) {
 
 export function gameWinner(rounds, tot, target) {
   return instantWinner(rounds) ?? winner(tot, target);
+}
+
+/** How far the game goes past the target when the leaders are level above it (101 -> 151). */
+export const TIE_EXTENSION = 50;
+
+/**
+ * The target the game is played to now. If after any hand the leaders were level at or above
+ * the target (e.g. both teams over 100 with the same score), the game goes on to target + 50 (151).
+ */
+export function currentTarget(results, sides, target) {
+  const running = new Array(sides).fill(0);
+  for (const r of results) {
+    for (let i = 0; i < sides; i++) running[i] += r.points[i] || 0;
+    const max = Math.max(...running);
+    if (max >= target && running.filter((x) => x === max).length >= 2) return target + TIE_EXTENSION;
+  }
+  return target;
 }

@@ -148,7 +148,7 @@ fun HomeScreen(
                                 Text(
                                     fmt.format(Date(g.id)) + "  ·  " +
                                         (if (w != null) str.winnerIs(g.names[w]) else str.inProgress) +
-                                        "  ·  " + str.toTarget(g.rules.target),
+                                        "  ·  " + str.toTarget(g.target),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
@@ -282,7 +282,8 @@ fun GameScreen(
     val str = LocalStrings.current
     val results = game.results
     val totals = totals(results, game.sides)
-    val winner = gameWinner(game.rounds, totals, game.rules.target)
+    val target = currentTarget(results, game.sides, game.rules.target)
+    val winner = gameWinner(game.rounds, totals, target)
     val hanging = results.lastOrNull()?.hangingAfter ?: 0
     var confirmUndo by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf(false) }
@@ -293,7 +294,7 @@ fun GameScreen(
         modifier = Modifier.nestedScroll(gameFab.connection),
         topBar = {
             TopAppBar(
-                title = { Text(str.gameTo(game.rules.target)) },
+                title = { Text(str.gameTo(target)) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, str.back) } },
                 actions = {
                     TextButton(onClick = { editTarget = true }) { Text(str.target) }
@@ -339,10 +340,10 @@ fun GameScreen(
                             val b = results.lastOrNull()?.boltCounts?.getOrNull(i) ?: 0
                             if (b > 0) Badge("B$b", true)
                             LinearProgressIndicator(
-                                progress = { (totals[i].toFloat() / game.rules.target).coerceIn(0f, 1f) },
+                                progress = { (totals[i].toFloat() / target).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                             )
-                            val left = game.rules.target - totals[i]
+                            val left = target - totals[i]
                             Text(
                                 if (left > 0) str.left(left) else "🏆",
                                 style = MaterialTheme.typography.bodySmall,
@@ -363,11 +364,18 @@ fun GameScreen(
                         Button(onClick = onRematch) { Text(str.rematch) }
                     }
                 }
-            } else if (game.rules.target <= totals.max() && winner == null) {
+            } else if (target <= totals.max() && winner == null) {
                 Text(
                     str.levelAboveTarget,
                     Modifier.padding(horizontal = 16.dp),
                     color = MaterialTheme.colorScheme.error,
+                )
+            } else if (target > game.rules.target) {
+                Text(
+                    str.extendedTarget(game.rules.target - 1, target),
+                    Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
             if (hanging > 0) {
@@ -406,6 +414,7 @@ fun GameScreen(
                     ) {
                         Column(Modifier.width(48.dp)) {
                             Text("${i + 1}", style = MaterialTheme.typography.bodySmall)
+                            if (round.multiplier == 2) Badge(str.tagDouble, false)
                             round.outOf?.let {
                                 Text(str.outOfShort(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                             }
@@ -534,6 +543,7 @@ fun RoundScreen(
     }
     var taker by remember { mutableStateOf(existing?.taker) }
     var manualOn by remember { mutableStateOf(existing?.manual != null) }
+    var doubled by remember { mutableStateOf(existing?.doubled ?: false) }
     // Null = automatic bolt (taker who falls inside); otherwise the sides chosen by hand.
     var boltChoice by remember { mutableStateOf(existing?.bolts) }
     var pickerFor by remember { mutableStateOf<Int?>(null) }
@@ -547,6 +557,7 @@ fun RoundScreen(
         taker = taker,
         manual = if (manualOn) manual.map { it.toIntOrNull() ?: 0 } else null,
         bolts = boltChoice,
+        doubled = doubled,
     )
     val cardSum = typed.sumOf { it.toIntOrNull() ?: 0 }
     // Score the game up to and including this hand, so held (tie) points show correctly.
@@ -576,6 +587,8 @@ fun RoundScreen(
                 }
                 FilterChip(selected = taker == null, onClick = { taker = null }, label = { Text(str.nobody) })
             }
+            SwitchRow(str.playDouble, doubled) { doubled = it }
+            if (doubled) Text(str.doubleHelp, style = MaterialTheme.typography.bodySmall)
 
             game.names.forEachIndexed { i, name ->
                 Card(Modifier.fillMaxWidth()) {
@@ -677,7 +690,7 @@ fun RoundScreen(
                     )
                     else -> str.resTie(game.names[t])
                 }
-                Text(label)
+                Text(label + if (round.multiplier == 2) "\n" + str.resDoubled else "")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     preview.points.forEachIndexed { i, p ->
                         Card(Modifier.weight(1f)) {

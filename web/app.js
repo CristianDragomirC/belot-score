@@ -1,7 +1,7 @@
 // Belot score keeper for iPhone (and any phone browser). Same features as the Android app.
 import {
   HAND_POINTS, BOLTS_FOR_PENALTY, BOLT_PENALTY, COMBOS, COMBO_KEYS,
-  scoreGame, totals as sumTotals, gameWinner, autoFillCards, handFrom, countedCombos, penaltyHand, outOf, boltSides,
+  scoreGame, totals as sumTotals, gameWinner, currentTarget, multiplier, autoFillCards, handFrom, countedCombos, penaltyHand, outOf, boltSides,
 } from './scoring.js';
 import { Ro, En, Ru } from './strings.js';
 
@@ -24,7 +24,8 @@ let S = LANGS[lang] || Ro;
 
 const results = (g) => scoreGame(g.rounds, g.rules);
 const gameTotals = (g) => sumTotals(results(g), g.names.length);
-const winnerOf = (g) => gameWinner(g.rounds, gameTotals(g), g.rules.target);
+const targetOf = (g) => currentTarget(results(g), g.names.length, g.rules.target);
+const winnerOf = (g) => gameWinner(g.rounds, gameTotals(g), targetOf(g));
 
 function update(newGames) { games = newGames; store.save(games); }
 function replace(game) { update(games.map((g) => (g.id === game.id ? game : g))); }
@@ -176,11 +177,11 @@ function Home() {
     ? h('div', { class: 'empty', html: S.noGames })
     : h('div', { class: 'list' }, [...games].reverse().map((g) => {
       const tot = gameTotals(g);
-      const w = gameWinner(g.rounds, tot, g.rules.target);
+      const w = gameWinner(g.rounds, tot, targetOf(g));
       return h('div', { class: 'card game-card', onclick: () => go({ name: 'play', id: g.id }) },
         h('div', { class: 'grow' },
           h('div', { class: 'game-line' }, g.names.map((n, i) => h('span', { class: 'gl-item' + (w === i ? ' win' : '') }, `${n} `, h('b', {}, tot[i])))),
-          h('div', { class: 'sub' }, `${fmt.format(new Date(g.id))} · ${w != null ? S.winnerIs(g.names[w]) : S.inProgress} · ${S.toTarget(g.rules.target)}`),
+          h('div', { class: 'sub' }, `${fmt.format(new Date(g.id))} · ${w != null ? S.winnerIs(g.names[w]) : S.inProgress} · ${S.toTarget(targetOf(g))}`),
         ),
         h('button', {
           class: 'icon-btn', 'aria-label': S.delete,
@@ -292,7 +293,8 @@ function Play({ id }) {
   if (!game) { setTimeout(() => go({ name: 'home' }, { replaceState: true })); return h('div'); }
   const res = results(game);
   const tot = sumTotals(res, game.names.length);
-  const w = gameWinner(game.rounds, tot, game.rules.target);
+  const target = currentTarget(res, game.names.length, game.rules.target);
+  const w = gameWinner(game.rounds, tot, target);
   const hanging = res[res.length - 1]?.hangingAfter || 0;
   const boltNow = res[res.length - 1]?.boltCounts || [];
 
@@ -314,8 +316,8 @@ function Play({ id }) {
   });
 
   const totalsRow = h('div', { class: 'totals' }, game.names.map((name, i) => {
-    const left = game.rules.target - tot[i];
-    const pct = Math.max(0, Math.min(1, tot[i] / game.rules.target)) * 100;
+    const left = target - tot[i];
+    const pct = Math.max(0, Math.min(1, tot[i] / target)) * 100;
     return h('div', { class: 'total-card' + (w === i ? ' winner' : '') },
       h('div', { class: 'tc-name' }, name),
       h('div', { class: 'tc-score' }, tot[i]),
@@ -335,7 +337,7 @@ function Play({ id }) {
     const r = res[i];
     const of = outOf(round);
     return h('div', { class: 'hand-row', onclick: () => go({ name: round.penalty ? 'penalty' : 'hand', id: game.id, index: i }) },
-      h('div', { class: 'hr-num' }, h('div', {}, i + 1), of != null ? h('div', { class: 'of' }, S.outOfShort(of)) : null),
+      h('div', { class: 'hr-num' }, h('div', {}, i + 1), multiplier(round) === 2 ? badge(S.tagDouble, false) : null, of != null ? h('div', { class: 'of' }, S.outOfShort(of)) : null),
       r.points.map((p, side) => {
         let tag = null;
         if (round.penalty) tag = p !== 0 ? S.tagPenalty : null;
@@ -356,7 +358,7 @@ function Play({ id }) {
 
   return h('div', { class: 'screen' },
     navBar({
-      title: S.gameTo(game.rules.target),
+      title: S.gameTo(target),
       back: () => go({ name: 'home' }),
       actions: [
         h('button', { class: 'nav-btn', onclick: editTarget }, S.target),
@@ -368,7 +370,8 @@ function Play({ id }) {
       w != null ? h('div', { class: 'winner-card' },
         h('div', { class: 'won' }, S.won(game.names[w])),
         h('button', { class: 'primary-btn', onclick: rematch }, S.rematch)) : null,
-      w == null && Math.max(...tot) >= game.rules.target ? h('div', { class: 'warn-text' }, S.levelAboveTarget) : null,
+      w == null && Math.max(...tot) >= target ? h('div', { class: 'warn-text' }, S.levelAboveTarget)
+        : w == null && target > game.rules.target ? h('div', { class: 'warn-text' }, S.extendedTarget(game.rules.target - 1, target)) : null,
       hanging > 0 ? h('div', { class: 'hang-text' }, S.hangingInfo(hanging)) : null,
       h('div', { class: 'table' },
         h('div', { class: 'table-head' }, h('div', { class: 'hr-num' }, '#'), game.names.map((n) => h('div', { class: 'hr-cell' }, n))),
@@ -445,12 +448,13 @@ function HandEntry({ id, index }) {
   const combos = Array.from({ length: n }, (_, i) => [...(existing?.combos?.[i] || [])]);
   let taker = existing?.taker ?? null;
   let manualOn = existing?.manual != null;
+  let doubled = !!existing?.doubled;
   let boltChoice = existing?.bolts ? [...existing.bolts] : null;
   const manual = (existing?.manual || new Array(n).fill(0)).map(String);
 
   const currentRound = () => handFrom(
     typed.map(toInt), combos.map((c) => [...c]), taker,
-    manualOn ? manual.map(toInt) : null, boltChoice ? [...boltChoice] : null,
+    manualOn ? manual.map(toInt) : null, boltChoice ? [...boltChoice] : null, doubled,
   );
   const previewOf = (round) => {
     const upTo = index != null ? [...game.rounds.slice(0, index), round] : [...game.rounds, round];
@@ -469,6 +473,8 @@ function HandEntry({ id, index }) {
   const specialInfo = h('div', { class: 'special-info' });
   const saveBtn = h('button', { class: 'primary-btn' });
   const manualBox = h('div', { class: 'manual-row' });
+  const doubleHelp = h('div', { class: 'hint-small' }, S.doubleHelp);
+  const doubleSwitch = switchRow(S.playDouble, doubled, (on) => { doubled = on; refresh(); });
 
   function onCardsTyped(i, v) {
     typed[i] = v;
@@ -538,6 +544,7 @@ function HandEntry({ id, index }) {
     saveBtn.classList.toggle('danger', redeal);
     saveBtn.onclick = redeal ? () => history.back() : save;
 
+    doubleHelp.hidden = !doubled;
     resultText.hidden = manualOn; resultCards.hidden = manualOn; manualBox.hidden = !manualOn;
     if (!manualOn) {
       const t = taker;
@@ -548,6 +555,7 @@ function HandEntry({ id, index }) {
             preview.insideTo.map((k) => game.names[k]).join(S.and), round.points[preview.insideTo[0]],
             round.points[t] + preview.insideTo.reduce((s, k) => s + round.points[k], 0))
             : S.resTie(game.names[t]);
+      if (multiplier(round) === 2) resultText.textContent += '\n' + S.resDoubled;
       resultCards.innerHTML = '';
       preview.points.forEach((p, i) => resultCards.append(h('div', { class: 'result-card' },
         h('div', { class: 'rc-name' }, game.names[i]), h('div', { class: 'rc-pts' }, p >= 0 ? `+${p}` : p))));
@@ -585,6 +593,7 @@ function HandEntry({ id, index }) {
     }),
     h('main', { class: 'content form' },
       h('div', { class: 'section-title' }, S.whoTook), takerChips,
+      h('div', { class: 'group' }, doubleSwitch), doubleHelp,
       sideCards.map((s) => s.card),
       cardSumEl, outOfEl,
       h('div', { class: 'section-title' }, S.bolt), boltChips,

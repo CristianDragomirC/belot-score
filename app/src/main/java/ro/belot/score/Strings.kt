@@ -37,6 +37,12 @@ interface Strings {
     val won: (String) -> String
     val rematch: String
     val levelAboveTarget: String
+    /** Old target minus 1 (100), new target (151). */
+    val extendedTarget: (Int, Int) -> String
+    val playDouble: String
+    val doubleHelp: String
+    val resDoubled: String
+    val tagDouble: String
     val hangingInfo: (Int) -> String
     val emptyHands: String
     val tagManual: String
@@ -117,6 +123,11 @@ object Ro : Strings {
     override val won = { n: String -> "🏆 A câștigat $n!" }
     override val rematch = "Revanșă (aceiași jucători)"
     override val levelAboveTarget = "Egalitate peste țintă – mai jucați o mână."
+    override val extendedTarget = { a: Int, t: Int -> "Egalitate peste $a – jocul merge până la $t." }
+    override val playDouble = "Se joacă dublu (×2)"
+    override val doubleHelp = "Toate punctele mâinii se dublează la sfârșit. Dacă cel care a jucat are mai puțin, ia bolt, iar ceilalți iau toate punctele, dublate."
+    override val resDoubled = "Joc dublu: punctele sunt dublate (×2)."
+    override val tagDouble = "×2"
     override val hangingInfo = { p: Int -> "Puncte agățate (litigiu): $p – le ia câștigătorul mâinii următoare." }
     override val emptyHands = "Apasă „Mână nouă” după fiecare mână jucată."
     override val tagManual = "manual"
@@ -196,6 +207,11 @@ object En : Strings {
     override val won = { n: String -> "🏆 $n wins!" }
     override val rematch = "Rematch (same players)"
     override val levelAboveTarget = "Level above the target – play another hand."
+    override val extendedTarget = { a: Int, t: Int -> "Level above $a – the game now goes to $t." }
+    override val playDouble = "Played double (×2)"
+    override val doubleHelp = "All the hand's points are doubled at the end. If the side that played has less, they get a bolt and the others take all the points, doubled."
+    override val resDoubled = "Double game: the points are doubled (×2)."
+    override val tagDouble = "×2"
     override val hangingInfo = { p: Int -> "Held points (tie): $p – they go to the winner of the next hand." }
     override val emptyHands = "Tap “New hand” after each hand you play."
     override val tagManual = "manual"
@@ -275,6 +291,11 @@ object Ru : Strings {
     override val won = { n: String -> "🏆 Победил(а) $n!" }
     override val rematch = "Реванш (те же игроки)"
     override val levelAboveTarget = "Равенство выше цели – сыграйте ещё одну раздачу."
+    override val extendedTarget = { a: Int, t: Int -> "Равенство выше $a – игра идёт до $t." }
+    override val playDouble = "Играется вдвойне (×2)"
+    override val doubleHelp = "Все очки раздачи в конце удваиваются. Если у игравших меньше, они получают болт, а другие забирают все очки, удвоенные."
+    override val resDoubled = "Двойная игра: очки удвоены (×2)."
+    override val tagDouble = "×2"
     override val hangingInfo = { p: Int -> "Висящие очки (равенство): $p – их получит победитель следующей раздачи." }
     override val emptyHands = "Нажимайте «Новая раздача» после каждой сыгранной раздачи."
     override val tagManual = "вручную"

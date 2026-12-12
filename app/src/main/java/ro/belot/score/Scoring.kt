@@ -80,7 +80,12 @@ data class Round(
     val penalty: Boolean = false,
     /** Sides given a bolt this hand. Null = automatic (the taker gets one when they fall inside). */
     val bolts: List<Int>? = null,
+    /** The taker chose to play double: every point of the hand counts twice. */
+    val doubled: Boolean = false,
 ) {
+    /** 2 for a double hand, else 1. Typed-in scores and penalties are never doubled. */
+    val multiplier: Int get() = if (doubled && manual == null) 2 else 1
+
     /** What the hand was played out of: 16 plus every combination declared. Null for typed-in scores. */
     val outOf: Int?
         get() = if (cards == null || manual != null) null else HAND_POINTS + countedCombos(combos).flatten().sumOf { it.value }
@@ -95,8 +100,10 @@ fun handFrom(
     taker: Int?,
     manual: List<Int>? = null,
     bolts: List<Int>? = null,
+    doubled: Boolean = false,
 ) = Round(
     bolts = bolts,
+    doubled = doubled,
     points = countedCombos(combos).let { counted ->
         cards.indices.map { i -> cards[i] + (counted.getOrNull(i)?.sumOf { it.value } ?: 0) }
     },
@@ -143,8 +150,17 @@ fun boltSides(round: Round, outcome: Outcome): List<Int> =
 
 data class HandScore(val outcome: Outcome, val points: List<Int>, val insideTo: List<Int> = emptyList())
 
-/** Works out outcome and points for one hand, before any held (tie) points are applied. */
+/**
+ * Works out outcome and points for one hand, before any held (tie) points are applied.
+ * In a double hand every point is counted twice (also what the taker loses when they fall inside).
+ */
 fun scoreHand(round: Round, rules: Rules): HandScore {
+    val hand = scoreHandOnce(round, rules)
+    val m = round.multiplier
+    return if (m == 1) hand else hand.copy(points = hand.points.map { it * m })
+}
+
+private fun scoreHandOnce(round: Round, rules: Rules): HandScore {
     round.manual?.let { return HandScore(Outcome.MANUAL, it) }
     val totals = round.points
     val taker = round.taker ?: return HandScore(Outcome.NO_TAKER, totals)
@@ -195,7 +211,7 @@ fun scoreGame(rounds: List<Round>, rules: Rules): List<RoundResult> {
                 hanging = 0
             }
         }
-        if (hand.outcome == Outcome.TIE) hanging += round.points[round.taker!!]
+        if (hand.outcome == Outcome.TIE) hanging += round.points[round.taker!!] * round.multiplier
         val bolts = mutableMapOf<Int, Int>()
         boltSides(round, hand.outcome).filter { it in boltCount.indices }.forEach { side ->
             boltCount[side] += 1
@@ -223,6 +239,23 @@ fun instantWinner(rounds: List<Round>): Int? {
 
 fun gameWinner(rounds: List<Round>, totals: List<Int>, target: Int): Int? =
     instantWinner(rounds) ?: winner(totals, target)
+
+/** How far the game goes past the target when the leaders are level above it (101 -> 151). */
+const val TIE_EXTENSION = 50
+
+/**
+ * The target the game is played to now. If after any hand the leaders were level at or above
+ * the target (e.g. both teams over 100 with the same score), the game goes on to target + 50 (151).
+ */
+fun currentTarget(results: List<RoundResult>, sides: Int, target: Int): Int {
+    val running = MutableList(sides) { 0 }
+    for (r in results) {
+        r.points.forEachIndexed { i, p -> if (i < sides) running[i] += p }
+        val max = running.maxOrNull() ?: return target
+        if (max >= target && running.count { it == max } >= 2) return target + TIE_EXTENSION
+    }
+    return target
+}
 
 /** Winner: highest score at or above the target. Null if nobody reached it yet, or the leaders are level. */
 fun winner(totals: List<Int>, target: Int): Int? {
